@@ -1,11 +1,11 @@
 "use strict";
 
 /* ===============================
-   Track — daily activity tracker
+   Track v2 â€” daily activity tracker
    =============================== */
 
 if (window.__gatividhiTrackerLoaded) {
-    console.warn("Already loaded");
+    console.warn("Track is already loaded");
 } else {
     window.__gatividhiTrackerLoaded = true;
 }
@@ -27,7 +27,10 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 /* ---------- Local State & Migration ---------- */
+// The saved data shape is unchanged from v1 â€” existing users keep everything.
 const STORAGE_KEY = "gatividhi_v1";
+const THEME_KEY = "track_theme";        // tiny cache so the theme paints before auth resolves
+const LANDING_KEY = "track_landing_done"; // "1" once the visitor has entered the app
 
 function getDefaultState() {
     return {
@@ -46,7 +49,7 @@ function normalizeState(input) {
     base.theme = source.theme === "light" ? "light" : "dark";
     base.tasks = (Array.isArray(source.tasks) ? source.tasks : []).map(t => ({
         ...t,
-        category: t.category || "General" // Phase 2 category upgrade
+        category: t.category || "General"
     }));
     base.logs = source.logs && typeof source.logs === "object" ? source.logs : {};
     base.graphOffset = Number.isFinite(Number(source.graphOffset)) ? Number(source.graphOffset) : 0;
@@ -68,39 +71,9 @@ function loadLocal() {
 
 let state = getDefaultState();   // filled in once we know whether the user is signed in
 let cloudReady = false;          // true only after a signed-in user's cloud data has loaded
-const BOOT_MIN_MS = 2500;        // the loader stays up at least this long
+const BOOT_MIN_MS = 700;         // the loader stays up at least this long (was 2.5 s)
 const bootStartedAt = Date.now();
 let bootFinished = false;
-showAuthLoading("Loading your Track...");
-
-// Storage rule: signed-in users are saved ONLY to the cloud; signed-out users ONLY to this device.
-function saveLocal() {
-    if (auth.currentUser) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function hasLocalData() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return false;
-        const s = normalizeState(JSON.parse(raw));
-        return s.tasks.length > 0 || Object.keys(s.logs).length > 0;
-    } catch {
-        return false;
-    }
-}
-
-// Adds device-only activities into the account copy. Cloud wins when both have the same day/task.
-function mergeStates(cloudState, localState) {
-    const out = normalizeState(cloudState);
-    const known = new Set(out.tasks.map((t) => t.id));
-    localState.tasks.forEach((t) => { if (!known.has(t.id)) out.tasks.push(t); });
-    Object.entries(localState.logs).forEach(([dateKey, entries]) => {
-        out.logs[dateKey] = { ...entries, ...(out.logs[dateKey] || {}) };
-    });
-    out.meta.updatedAt = now();
-    return out;
-}
 
 /* ---------- Global Helpers ---------- */
 let activeCategoryFilter = "All";
@@ -133,10 +106,33 @@ function catClass(cat) {
     return slug || "General";
 }
 
+function cssVar(name, fallback = "") {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+}
+
+function hexToRgba(hex, alpha) {
+    const h = String(hex || "").replace("#", "");
+    if (h.length !== 6) return `rgba(45,212,191,${alpha})`;
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+function applyStoredTheme() {
+    try {
+        const t = localStorage.getItem(THEME_KEY);
+        if (t === "light" || t === "dark") {
+            document.documentElement.setAttribute("data-theme", t);
+            document.body.setAttribute("data-theme", t);
+        }
+    } catch { /* storage blocked â€” the default dark theme stays */ }
+}
+
 function setThemeOnDocument() {
     const theme = state.theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", theme);
     document.body.setAttribute("data-theme", theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
 }
 
 function ensureDateInputDefault() {
@@ -144,12 +140,16 @@ function ensureDateInputDefault() {
     if (cal && !cal.value) cal.value = todayKey();
 }
 
-function isStatsVisible() {
-    const stats = document.getElementById("statsView");
-    return stats && stats.style.display !== "none";
+function selectedDate() {
+    return document.getElementById("calInput")?.value || todayKey();
 }
 
-/* ---------- Task Log Data Upgrades (Phase 2 fix) ---------- */
+function isStatsVisible() {
+    const stats = document.getElementById("statsView");
+    return !!stats && !stats.hidden;
+}
+
+/* ---------- Task Log Data ---------- */
 function getTaskLogData(dateKey, taskId) {
     const entry = state.logs?.[dateKey]?.[taskId];
     if (!entry) return { completed: false, durationMinutes: 0, notes: "" };
@@ -174,10 +174,10 @@ function setTaskLogData(dateKey, taskId, data) {
 
 function isEntryCompleted(entry) {
     if (!entry) return false;
-    return typeof entry === 'object' ? Boolean(entry.completed) : Boolean(entry);
+    return typeof entry === "object" ? Boolean(entry.completed) : Boolean(entry);
 }
 
-/* ---------- Firestore Sync ---------- */
+/* ---------- Firestore Sync (unchanged behaviour) ---------- */
 let saveTimer = null;
 let unsubscribeCloud = null;
 
@@ -201,6 +201,35 @@ function scheduleSync(reason = "update") {
     if (!cloudReady) return;         // never overwrite the cloud before its data has loaded
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => syncToCloud(reason), 250);
+}
+
+// Storage rule: signed-in users are saved ONLY to the cloud; signed-out users ONLY to this device.
+function saveLocal() {
+    if (auth.currentUser) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+function hasLocalData() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const s = normalizeState(JSON.parse(raw));
+        return s.tasks.length > 0 || Object.keys(s.logs).length > 0;
+    } catch {
+        return false;
+    }
+}
+
+// Adds device-only activities into the account copy. Cloud wins when both have the same day/task.
+function mergeStates(cloudState, localState) {
+    const out = normalizeState(cloudState);
+    const known = new Set(out.tasks.map((t) => t.id));
+    localState.tasks.forEach((t) => { if (!known.has(t.id)) out.tasks.push(t); });
+    Object.entries(localState.logs).forEach(([dateKey, entries]) => {
+        out.logs[dateKey] = { ...entries, ...(out.logs[dateKey] || {}) };
+    });
+    out.meta.updatedAt = now();
+    return out;
 }
 
 async function loadFromCloud(user) {
@@ -244,7 +273,7 @@ function listenToCloud(user) {
         if (!cloud) return;
         const normalized = normalizeState(cloud);
         if (JSON.stringify(normalized) === JSON.stringify(state)) return;
-        
+
         state = normalized;
         setThemeOnDocument();
         renderTasks();
@@ -253,7 +282,6 @@ function listenToCloud(user) {
 }
 
 /* ---------- Auth ---------- */
-/* ---------- Google Auth Loading Screen ---------- */
 
 function ensureAuthLoadingUI() {
     if (document.getElementById("authLoadingScreen")) return;
@@ -270,49 +298,23 @@ function ensureAuthLoadingUI() {
             justify-content: center;
             flex-direction: column;
             gap: 14px;
-            background: var(--bg, #0f172a);
-            color: var(--text, #ffffff);
+            background: var(--bg, #0a0e0d);
+            color: var(--text, #eef5f3);
             font-family: inherit;
             text-align: center;
             padding: 24px;
         }
-
-        #authLoadingScreen.visible {
-            display: flex;
-        }
-
+        #authLoadingScreen.visible { display: flex; }
         #authLoadingScreen .auth-loading-spinner {
             width: 38px;
             height: 38px;
             border: 4px solid rgba(128, 128, 128, 0.25);
-            border-top-color: var(--accent, #3b82f6);
+            border-top-color: var(--accent, #2dd4bf);
             border-radius: 50%;
             animation: authLoadingSpin 0.8s linear infinite;
         }
-
-        #authLoadingScreen .auth-loading-message {
-            font-size: 0.95rem;
-            font-weight: 600;
-        }
-
-        @keyframes authLoadingSpin {
-            to { transform: rotate(360deg); }
-        }
-
-        .task-count {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 22px;
-            height: 22px;
-            padding: 0 6px;
-            margin-left: 5px;
-            border-radius: 999px;
-            background: rgba(128, 128, 128, 0.18);
-            font-size: 0.75rem;
-            font-weight: 800;
-            line-height: 1;
-        }
+        #authLoadingScreen .auth-loading-message { font-size: 0.95rem; font-weight: 600; }
+        @keyframes authLoadingSpin { to { transform: rotate(360deg); } }
     `;
     document.head.appendChild(style);
 
@@ -322,27 +324,21 @@ function ensureAuthLoadingUI() {
     overlay.setAttribute("aria-live", "polite");
     overlay.innerHTML = `
         <div class="auth-loading-spinner" aria-hidden="true"></div>
-        <div class="auth-loading-message">
-            Checking your Google account...
-        </div>
+        <div class="auth-loading-message">Checking your Google account...</div>
     `;
-
     document.body.appendChild(overlay);
 }
 
 function showAuthLoading(message = "Loading your activities...") {
     ensureAuthLoadingUI();
-
     const overlay = document.getElementById("authLoadingScreen");
     const messageEl = overlay?.querySelector(".auth-loading-message");
-
     if (messageEl) messageEl.textContent = message;
     overlay?.classList.add("visible");
 }
 
 function hideAuthLoading() {
-    document.getElementById("authLoadingScreen")
-        ?.classList.remove("visible");
+    document.getElementById("authLoadingScreen")?.classList.remove("visible");
 }
 
 function setAuthUI(user) {
@@ -366,10 +362,30 @@ function setAuthUI(user) {
             }
         }
     } else {
-        loginBtn.style.display = "block";
+        loginBtn.style.display = "inline-flex";
         userInfo.style.display = "none";
     }
 }
+
+/* ---------- Landing (first visit, signed out, no data) ---------- */
+function landingDismissed() {
+    try { return localStorage.getItem(LANDING_KEY) === "1"; } catch { return false; }
+}
+
+function updateLanding() {
+    const landing = document.getElementById("landingView");
+    const app = document.getElementById("appView");
+    if (!landing || !app) return;
+    const showLanding = !auth.currentUser && !hasLocalData() && !landingDismissed();
+    landing.hidden = !showLanding;
+    app.hidden = showLanding;
+    document.body.classList.toggle("landing-mode", showLanding);
+}
+
+window.startTracking = function () {
+    try { localStorage.setItem(LANDING_KEY, "1"); } catch { /* ignore */ }
+    updateLanding();
+};
 
 auth.onAuthStateChanged(async (user) => {
     setAuthUI(user);
@@ -382,6 +398,7 @@ auth.onAuthStateChanged(async (user) => {
             showAuthLoading("Loading your activities...");
             await withTimeout(loadFromCloud(auth.currentUser || user), 15000);
             listenToCloud(auth.currentUser || user);
+            updateLanding();
             finishBoot();
         } catch (error) {
             console.error("Cloud load failed:", error);
@@ -394,50 +411,66 @@ auth.onAuthStateChanged(async (user) => {
         setThemeOnDocument();
         renderTasks();
         if (isStatsVisible()) renderStats();
+        updateLanding();
         finishBoot();
     }
 });
 
 window.handleLogin = async function () {
     showAuthLoading("Connecting to Google...");
-
     try {
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.addScope("email");
         provider.addScope("profile");
         provider.setCustomParameters({ prompt: "select_account" });
-
         await auth.signInWithPopup(provider);
-
         // The auth-state listener loads cloud data and hides the screen.
     } catch (error) {
         console.error("Login error:", error);
         hideAuthLoading();
-
         if (error.code !== "auth/popup-closed-by-user") {
-            alert("Google sign-in failed. Please try again.");
+            showExportToast("Google sign-in failed. Please try again.", true);
         }
     }
 };
 
 window.handleLogout = async function () {
+    try { localStorage.setItem(LANDING_KEY, "1"); } catch { /* ignore */ }
     await auth.signOut();
 };
 
-/* ---------- UI Toggles & Clock ---------- */
+/* ---------- Views, Theme & Clock ---------- */
 window.quickAdd = function (name) {
     const input = document.getElementById("tName");
     if (!input) return;
     input.value = name;
     input.focus();
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
 };
 
 window.switchView = function (view) {
-    document.getElementById("tab-track")?.classList.toggle("active", view === "track");
-    document.getElementById("tab-stats")?.classList.toggle("active", view === "stats");
-    document.getElementById("trackView").style.display = view === "track" ? "block" : "none";
-    document.getElementById("statsView").style.display = view === "stats" ? "block" : "none";
-    if (view === "stats") renderStats();
+    const isStats = view === "stats";
+
+    ["tab-track", "tab-stats"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const active = (id === "tab-stats") === isStats;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+    });
+    ["btab-track", "btab-stats"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.toggle("active", (id === "btab-stats") === isStats);
+    });
+
+    const trackView = document.getElementById("trackView");
+    const statsView = document.getElementById("statsView");
+    if (trackView) trackView.hidden = isStats;
+    if (statsView) statsView.hidden = !isStats;
+
+    if (isStats) renderStats();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
 window.toggleTheme = function () {
@@ -446,6 +479,7 @@ window.toggleTheme = function () {
     setThemeOnDocument();
     saveLocal();
     scheduleSync("theme-toggle");
+    if (isStatsVisible()) renderStats();   // repaint charts in the new palette
 };
 
 function startClock() {
@@ -453,8 +487,8 @@ function startClock() {
         const current = new Date();
         const timeEl = document.getElementById("liveTime");
         const dateEl = document.getElementById("liveDate");
-        if (timeEl) timeEl.textContent = current.toLocaleTimeString("en-US", { hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        if (dateEl) dateEl.textContent = current.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short" }).toUpperCase();
+        if (timeEl) timeEl.textContent = current.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+        if (dateEl) dateEl.textContent = current.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
     };
     tick();
     setInterval(tick, 1000);
@@ -463,8 +497,8 @@ function startClock() {
 /* ---------- Tasks & Category Filter ---------- */
 window.setCategoryFilter = function (cat) {
     activeCategoryFilter = cat;
-    document.querySelectorAll(".cat-chip").forEach((btn) => {
-        btn.classList.toggle("active", btn.textContent.trim() === cat);
+    document.querySelectorAll(".cat-chip[data-cat]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cat === cat);
     });
     renderTasks();
 };
@@ -473,35 +507,32 @@ window.addTask = function () {
     const nameEl = document.getElementById("tName");
     const targetEl = document.getElementById("tTarget");
     const catEl = document.getElementById("tCategory");
-    const calEl = document.getElementById("calInput");
+    const dateKey = selectedDate();
 
-    if (!nameEl || !targetEl || !calEl) return;
+    if (!nameEl || !targetEl) return;
     const name = String(nameEl.value || "").trim();
     const targetRaw = Number(targetEl.value);
-    const target = Number.isFinite(targetRaw) && targetRaw > 0 ? Math.floor(targetRaw) : 30;
+    const target = Number.isFinite(targetRaw) && targetRaw > 0 ? Math.min(31, Math.floor(targetRaw)) : 30;
     const category = catEl ? catEl.value : "General";
-    const month = monthKeyFromDateKey(calEl.value || todayKey());
+    const month = monthKeyFromDateKey(dateKey);
 
-    if (!name) return alert("Enter activity name");
+    if (!name) { showExportToast("Enter an activity name first", true); nameEl.focus(); return; }
 
     state.tasks.push({ id: now(), name, target, category, month, createdAt: now(), updatedAt: now() });
     state.meta.updatedAt = now();
 
     nameEl.value = "";
     targetEl.value = "";
-    
+
     renderTasks();
     if (isStatsVisible()) renderStats();
     scheduleSync("add-task");
 };
 
 window.toggleTask = function (id) {
-    const calEl = document.getElementById("calInput");
-    const date = calEl?.value || todayKey();
+    const date = selectedDate();
     const log = getTaskLogData(date, id);
-    
     setTaskLogData(date, id, { completed: !log.completed });
-    
     renderTasks();
     if (isStatsVisible()) renderStats();
     scheduleSync("toggle-task");
@@ -515,16 +546,17 @@ window.openEditModal = function (id) {
     const task = state.tasks.find(t => t.id === id);
     if (!task) return;
     editingTaskId = id;
-    
+
     const editName = document.getElementById("editName");
     const editTarget = document.getElementById("editTarget");
     const editCat = document.getElementById("editCategory");
-    
+
     if (editName) editName.value = task.name || "";
     if (editTarget) editTarget.value = String(task.target || 30);
     if (editCat) editCat.value = task.category || "General";
-    
+
     document.getElementById("editModal")?.classList.add("show");
+    editName?.focus();
 };
 
 window.openDeleteModal = function (id) {
@@ -547,10 +579,10 @@ function handleSaveEdit() {
 
     const name = String(document.getElementById("editName")?.value || "").trim();
     const targetRaw = Number(document.getElementById("editTarget")?.value);
-    const target = Number.isFinite(targetRaw) && targetRaw > 0 ? Math.floor(targetRaw) : task.target;
+    const target = Number.isFinite(targetRaw) && targetRaw > 0 ? Math.min(31, Math.floor(targetRaw)) : task.target;
     const category = document.getElementById("editCategory")?.value || "General";
 
-    if (!name) return alert("Activity name cannot be empty.");
+    if (!name) { showExportToast("Activity name cannot be empty", true); return; }
 
     task.name = name;
     task.target = target;
@@ -582,7 +614,7 @@ function handleConfirmDelete() {
     scheduleSync("delete-task");
 }
 
-/* ---------- Rendering UI ---------- */
+/* ---------- Counts & Streaks ---------- */
 function countTaskChecksInMonth(taskId, month) {
     let total = 0;
     Object.keys(state.logs || {}).forEach((dateKey) => {
@@ -592,8 +624,7 @@ function countTaskChecksInMonth(taskId, month) {
     return total;
 }
 
-/* ---------- Daily streak (per activity) ---------- */
-const STREAK_FIRE = "\u{1F525}";   // 🔥
+const STREAK_FIRE = "\u{1F525}";   // ðŸ”¥
 
 // Consecutive days this activity was ticked, counting back from today.
 // If today is not ticked yet the run is counted up to yesterday, so a
@@ -606,16 +637,13 @@ function getTaskStreak(taskId) {
     if (!getTaskLogData(todayKey(cursor), taskId).completed) {
         cursor.setDate(cursor.getDate() - 1);
     }
-
     while (getTaskLogData(todayKey(cursor), taskId).completed) {
         streak += 1;
         cursor.setDate(cursor.getDate() - 1);
     }
-
     return streak;
 }
 
-// "6 🔥" — the day count followed by one small flame, dimmed while today is unticked.
 function streakBadgeHTML(streak, todayDone) {
     if (!streak || streak < 1) return "";
     const label = (streak === 1 ? "1-day streak" : `${streak}-day streak`)
@@ -629,296 +657,288 @@ function countCompletedTasksForDate(dateKey) {
     return Object.values(dateLogs).filter(isEntryCompleted).length;
 }
 
+function focusMinutesForDate(dateKey) {
+    return Object.values(state.logs?.[dateKey] || {}).reduce((sum, entry) => {
+        const mins = entry && typeof entry === "object" ? Number(entry.durationMinutes || 0) : 0;
+        return sum + (Number.isFinite(mins) ? mins : 0);
+    }, 0);
+}
+
+function focusMinutesForMonth(month) {
+    return Object.keys(state.logs || {})
+        .filter((dateKey) => dateKey.startsWith(month))
+        .reduce((sum, dateKey) => sum + focusMinutesForDate(dateKey), 0);
+}
+
+function tasksForMonthOf(dateKey) {
+    const month = monthKeyFromDateKey(dateKey);
+    return state.tasks.filter(t => t.month === month);
+}
+
+/* ---------- Rendering: dashboard, week strip, list ---------- */
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function dateFromKey(key) {
+    const [y, m, d] = String(key).split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function dateLabel(dateKey) {
+    const d = dateFromKey(dateKey);
+    const pretty = d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    const t = todayKey();
+    if (dateKey === t) return `Today Â· ${pretty}`;
+    const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1);
+    if (dateKey === todayKey(y)) return `Yesterday Â· ${pretty}`;
+    return pretty;
+}
+
+function renderDashboard(dateKey) {
+    const tasks = tasksForMonthOf(dateKey);
+    const month = monthKeyFromDateKey(dateKey);
+
+    const done = tasks.filter(t => getTaskLogData(dateKey, t.id).completed).length;
+    const total = tasks.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    const ring = document.getElementById("statRing");
+    if (ring) {
+        const C = 2 * Math.PI * 18;
+        ring.style.strokeDasharray = String(C);
+        ring.style.strokeDashoffset = String(C * (1 - pct / 100));
+    }
+    const ringText = document.getElementById("statRingText");
+    if (ringText) ringText.textContent = `${done}/${total}`;
+
+    const bestStreak = tasks.reduce((best, t) => Math.max(best, getTaskStreak(t.id)), 0);
+    const streakEl = document.getElementById("statStreak");
+    if (streakEl) streakEl.textContent = `${bestStreak} ${bestStreak === 1 ? "day" : "days"}`;
+
+    const focusEl = document.getElementById("statFocus");
+    if (focusEl) focusEl.textContent = `${Math.round(focusMinutesForDate(dateKey))} min`;
+
+    const checks = tasks.reduce((s, t) => s + countTaskChecksInMonth(t.id, month), 0);
+    const target = tasks.reduce((s, t) => s + Number(t.target || 0), 0);
+    const monthEl = document.getElementById("statMonth");
+    if (monthEl) monthEl.textContent = target > 0 ? `${Math.min(100, Math.round((checks / target) * 100))}%` : "â€”";
+
+    // Greeting
+    const hour = new Date().getHours();
+    const greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    const first = String(auth.currentUser?.displayName || "").trim().split(/\s+/)[0];
+    const title = document.getElementById("greetTitle");
+    if (title) title.textContent = first ? `${greeting}, ${first}` : greeting;
+    const gDate = document.getElementById("greetDate");
+    if (gDate) gDate.textContent = dateLabel(dateKey);
+}
+
+function renderWeekStrip(dateKey) {
+    const el = document.getElementById("weekStrip");
+    if (!el) return;
+
+    const sel = dateFromKey(dateKey);
+    const monday = new Date(sel);
+    monday.setDate(sel.getDate() - ((sel.getDay() + 6) % 7)); // Monday first
+
+    let html = "";
+    for (let i = 0; i < 7; i += 1) {
+        const day = new Date(monday);
+        day.setDate(monday.getDate() + i);
+        const key = todayKey(day);
+        const tasks = tasksForMonthOf(key);
+        const done = tasks.filter(t => getTaskLogData(key, t.id).completed).length;
+        const ratio = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+        const cls = ["week-day"];
+        if (key === dateKey) cls.push("active");
+        if (key === todayKey()) cls.push("today");
+        const label = `${day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}, ${done} of ${tasks.length} done`;
+        html += `<button type="button" class="${cls.join(" ")}" onclick="setDate('${key}')" aria-label="${label}"${key === dateKey ? ' aria-current="date"' : ""}>
+            <span class="wd-label">${day.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
+            <span class="wd-num">${day.getDate()}</span>
+            <span class="wd-bar" aria-hidden="true"><i style="width:${ratio}%"></i></span>
+        </button>`;
+    }
+    el.innerHTML = html;
+}
+
+window.setDate = function (key) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+    const cal = document.getElementById("calInput");
+    if (cal) cal.value = key;
+    window.refreshUI();
+};
+
 let activeTaskView = "incomplete";
+
 function renderTasks() {
     const list = document.getElementById("taskList");
     if (!list) return;
 
-       // Create the Incomplete / Done switch with live task counts.
-    const calEl = document.getElementById("calInput");
-    const date = calEl?.value || todayKey();
+    const date = selectedDate();
     const month = monthKeyFromDateKey(date);
 
-    let viewSwitch = document.getElementById("taskViewSwitch");
+    // Keep the dashboard and week strip in step with the selected day.
+    renderDashboard(date);
+    renderWeekStrip(date);
 
+    // Incomplete / Done switch with live counts.
+    let viewSwitch = document.getElementById("taskViewSwitch");
     if (!viewSwitch) {
         viewSwitch = document.createElement("div");
         viewSwitch.id = "taskViewSwitch";
         list.parentNode.insertBefore(viewSwitch, list);
     }
 
-    // Count both views independently of the currently selected view.
     let countableTasks = state.tasks.filter(task => task.month === month);
-
     if (activeCategoryFilter !== "All") {
-        countableTasks = countableTasks.filter(
-            task => (task.category || "General") === activeCategoryFilter
-        );
+        countableTasks = countableTasks.filter(task => (task.category || "General") === activeCategoryFilter);
     }
 
-    const incompleteCount = countableTasks.filter(
-        task => !getTaskLogData(date, task.id).completed
-    ).length;
-
-    const doneCount = countableTasks.filter(
-        task => getTaskLogData(date, task.id).completed
-    ).length;
+    const incompleteCount = countableTasks.filter(task => !getTaskLogData(date, task.id).completed).length;
+    const doneCount = countableTasks.filter(task => getTaskLogData(date, task.id).completed).length;
 
     viewSwitch.innerHTML = `
-        <div class="task-view-switch">
-            <button
+        <div class="task-view-switch" role="tablist" aria-label="Activity status">
+            <button type="button" role="tab" aria-selected="${activeTaskView === "incomplete"}"
                 class="${activeTaskView === "incomplete" ? "active" : ""}"
-                onclick="window.setTaskView('incomplete')">
-                Incomplete
-                <span class="task-count">${incompleteCount}</span>
-            </button>
-
-            <button
+                onclick="window.setTaskView('incomplete')">To do <span class="task-count">${incompleteCount}</span></button>
+            <button type="button" role="tab" aria-selected="${activeTaskView === "done"}"
                 class="${activeTaskView === "done" ? "active" : ""}"
-                onclick="window.setTaskView('done')">
-                Done
-                <span class="task-count">${doneCount}</span>
-            </button>
+                onclick="window.setTaskView('done')">Done <span class="task-count">${doneCount}</span></button>
         </div>
     `;
-
-
-    
 
     // Keep the focus timer's activity dropdown updated.
     populateTimerSelect();
 
-    // Get activities belonging to the selected month.
-    let tasksForMonth = state.tasks.filter(
-        task => task.month === month
-    );
-
-    
-
-    // Apply the selected category filter.
+    // Activities for the selected month, category and view.
+    let tasksForMonth = state.tasks.filter(task => task.month === month);
     if (activeCategoryFilter !== "All") {
-        tasksForMonth = tasksForMonth.filter(
-            task => (task.category || "General") === activeCategoryFilter
-        );
+        tasksForMonth = tasksForMonth.filter(task => (task.category || "General") === activeCategoryFilter);
     }
-
-  // Show only activities belonging to the selected view.
-tasksForMonth = tasksForMonth.filter(task => {
-    const completed = !!getTaskLogData(date, task.id).completed;
-
-    return activeTaskView === "done"
-        ? completed
-        : !completed;
-});
-
-
-
-// Sort activities: longer target first.
-// Keep original task order when targets are equal.
-    // Sort longer-duration activities first.
-    // JavaScript's stable sort preserves the existing order for ties.
-    tasksForMonth.sort((a, b) => {
-        const aDays = Math.max(0, Number(a.target) || 0);
-        const bDays = Math.max(0, Number(b.target) || 0);
-        return bDays - aDays;
+    tasksForMonth = tasksForMonth.filter(task => {
+        const completed = !!getTaskLogData(date, task.id).completed;
+        return activeTaskView === "done" ? completed : !completed;
     });
-
+    // Longer monthly targets first; stable sort keeps the original order for ties.
+    tasksForMonth.sort((a, b) => (Number(b.target) || 0) - (Number(a.target) || 0));
 
     list.innerHTML = "";
 
+    // Nothing at all in this month yet: onboarding message.
+    const monthTasks = state.tasks.filter(task => task.month === month);
+    if (monthTasks.length === 0) {
+        list.innerHTML = `
+            <div class="card empty-state" style="grid-column: 1 / -1;">
+                <div class="empty-icon" aria-hidden="true">ðŸŒ±</div>
+                <h3>No activities for this month yet</h3>
+                <p>Add one above with a monthly target â€” for example â€œRead 20 pagesâ€ for 20 days.</p>
+            </div>`;
+        return;
+    }
+
     if (tasksForMonth.length === 0) {
-        // Every activity of the month is ticked for this day: say so instead of
-        // "nothing found". Checked without the category filter so the message is
-        // only shown when the whole day is actually complete.
-        const monthTasks = state.tasks.filter(task => task.month === month);
         const allDone = activeTaskView === "incomplete"
-            && monthTasks.length > 0
             && monthTasks.every(task => getTaskLogData(date, task.id).completed);
 
         list.innerHTML = allDone
-            ? `
-            <div class="card empty-all-done" style="grid-column: 1 / -1;">
-                <div class="empty-all-done-icon" aria-hidden="true">🎉</div>
-                <div class="empty-all-done-title">You completed all the activities</div>
-                <div class="empty-all-done-sub">Nothing left for this day — see them in the Done tab.</div>
-            </div>
-        `
-            : `
-            <div class="card"
-                 style="grid-column: 1 / -1; text-align: center; color: var(--text-dim);">
-                No activities found.
-            </div>
-        `;
+            ? `<div class="card empty-all-done" style="grid-column: 1 / -1;">
+                <div class="empty-all-done-icon" aria-hidden="true">ðŸŽ‰</div>
+                <div class="empty-all-done-title">You completed every activity for this day</div>
+                <div class="empty-all-done-sub">Nothing left â€” they are all in the Done tab.</div>
+            </div>`
+            : `<div class="card empty-state" style="grid-column: 1 / -1;">
+                <div class="empty-icon" aria-hidden="true">ðŸ”Ž</div>
+                <h3>Nothing here</h3>
+                <p>No activities match this filter for the selected day.</p>
+            </div>`;
         return;
     }
+
+    const [year, monthNumber] = date.split("-").map(Number);
+    const daysInMonth = new Date(year, monthNumber, 0).getDate();
 
     tasksForMonth.forEach(task => {
         const log = getTaskLogData(date, task.id);
         const isChecked = log.completed;
-
-        const monthChecks = countTaskChecksInMonth(
-            task.id,
-            month
-         );
-       
-
-        const [year, monthNumber] = date.split("-").map(Number);
-
-const daysInMonth = new Date(
-    year,
-    monthNumber,
-    0
-).getDate();
-
-const reminderHTML = (
-    Number(task.target) >= daysInMonth && !isChecked
-)
-    ? `<span class="activity-reminder">Don't forget ⚠</span>`
-    : "";
-
-
-        const progress = task.target > 0
-            ? Math.min(
-                100,
-                Math.round((monthChecks / task.target) * 100)
-            )
-            : 0;
-
+        const monthChecks = countTaskChecksInMonth(task.id, month);
+        const progress = task.target > 0 ? Math.min(100, Math.round((monthChecks / task.target) * 100)) : 0;
         const cat = task.category || "General";
         const streakHTML = streakBadgeHTML(getTaskStreak(task.id), isChecked);
 
-        const item = document.createElement("div");
-
-        // Add the done class when the activity is completed.
-        item.className = isChecked ? "item done" : "item";
+        // Target covers the whole month and today is still unticked: nudge.
+        const reminderHTML = (Number(task.target) >= daysInMonth && !isChecked)
+            ? `<span class="activity-reminder">Due today</span>`
+            : "";
 
         let logPills = "";
+        if (log.durationMinutes) logPills += `<span class="time-pill">${log.durationMinutes} min</span>`;
+        if (log.notes) logPills += `<span class="note-pill" title="${escapeHtml(log.notes)}">Note</span>`;
 
-        if (log.durationMinutes) {
-            logPills += `
-                <span class="time-pill">
-                    ⏱️ ${log.durationMinutes}m
-                </span>
-            `;
-        }
-
-        if (log.notes) {
-            logPills += `
-                <span class="note-pill"
-                      title="${escapeHtml(log.notes)}">
-                    📝 Note
-                </span>
-            `;
-        }
-
+        const item = document.createElement("article");
+        item.className = isChecked ? "item done" : "item";
+        item.setAttribute("role", "listitem");
         item.innerHTML = `
-            <div style="min-width:0; flex:1;">
-                <div style="
-                    font-weight:800;
-                    font-size:1rem;
-                    margin-bottom:6px;
-                    word-break:break-word;
-                ">
-                    ${reminderHTML}
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <span>${escapeHtml(task.name)}</span>
-                        ${streakHTML}
-                        <span class="cat-badge cat-${catClass(cat)}">
-                            ${escapeHtml(cat)}
-                        </span>
-                    </div>
-                </div>
+            <button type="button" class="check" onclick="toggleTask(${Number(task.id)})"
+                aria-pressed="${isChecked}" aria-label="${isChecked ? "Mark as not done" : "Mark as done"}: ${escapeHtml(task.name)}">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </button>
 
-                <div style="
-                    font-size:0.8rem;
-                    color:var(--text-dim);
-                    margin-bottom:8px;
-                ">
-                    ${monthChecks}/${task.target} days this month
-                </div>
+            <h3 class="item-name" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</h3>
+            <span class="cat-badge cat-${catClass(cat)}">${escapeHtml(cat)}</span>
+            ${streakHTML}
+            ${reminderHTML}
+            ${logPills}
 
-                <div style="
-                    height:6px;
-                    background:var(--bg);
-                    border-radius:999px;
-                    overflow:hidden;
-                    max-width:220px;
-                ">
-                    <div style="
-                        height:100%;
-                        width:${progress}%;
-                        background:var(--success);
-                        border-radius:999px;
-                    "></div>
-                </div>
+            <span class="item-progress-wrap">
+                <span class="item-progress-text">${monthChecks}/${task.target} days</span>
+                <span class="item-progress" role="progressbar" aria-label="Monthly progress"
+                    aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100">
+                    <i style="width:${progress}%"></i>
+                </span>
+            </span>
 
-                <div style="
-                    display:flex;
-                    gap:8px;
-                    margin-top:10px;
-                    flex-wrap:wrap;
-                ">
-                    <button
-                        type="button"
-                        onclick="openEditModal(${Number(task.id)})"
-                        style="
-                            padding:6px 10px;
-                            border:none;
-                            border-radius:999px;
-                            background:rgba(59,130,246,0.15);
-                            color:var(--accent);
-                            font-weight:800;
-                            cursor:pointer;
-                        "
-                    >
-                        Edit
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="openDeleteModal(${Number(task.id)})"
-                        style="
-                            padding:6px 10px;
-                            border:none;
-                            border-radius:999px;
-                            background:rgba(239,68,68,0.14);
-                            color:var(--danger);
-                            font-weight:800;
-                            cursor:pointer;
-                        "
-                    >
-                        Delete
-                    </button>
-
-                    ${logPills}
-                </div>
-            </div>
-
-            <label class="switch" title="Mark done">
-                <input
-                    type="checkbox"
-                    ${isChecked ? "checked" : ""}
-                    onchange="toggleTask(${Number(task.id)})"
-                >
-                <span class="slider"></span>
-            </label>
+            <span class="item-actions">
+                <button type="button" class="icon-btn" onclick="openEditModal(${Number(task.id)})" title="Edit" aria-label="Edit ${escapeHtml(task.name)}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                </button>
+                <button type="button" class="icon-btn danger" onclick="openDeleteModal(${Number(task.id)})" title="Delete" aria-label="Delete ${escapeHtml(task.name)}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+                </button>
+            </span>
         `;
 
         list.appendChild(item);
     });
 }
 
+window.setTaskView = function (view) {
+    activeTaskView = view === "done" ? "done" : "incomplete";
+    renderTasks();
+};
+
 window.refreshUI = function () {
     renderTasks();
     if (isStatsVisible()) renderStats();
 };
 
-/* ---------- Charts & Heatmap ---------- */
-let lineChart = null, pieChart = null;
+/* ---------- Charts, Heatmap & Insights ---------- */
+let lineChart = null, pieChart = null, categoryChart = null;
+
 function destroyCharts() {
     if (lineChart) lineChart.destroy();
     if (pieChart) pieChart.destroy();
-    lineChart = null; pieChart = null;
+    if (categoryChart) categoryChart.destroy();
+    lineChart = null; pieChart = null; categoryChart = null;
+}
+
+function applyChartTheme() {
+    if (typeof Chart === "undefined") return;
+    Chart.defaults.color = cssVar("--text-2", "#9db0ac");
+    Chart.defaults.borderColor = cssVar("--border", "#22302d");
+    Chart.defaults.font.family = cssVar("--font", "sans-serif");
+    Chart.defaults.font.size = 11;
 }
 
 window.changeGraphRange = function (delta) {
@@ -938,7 +958,7 @@ function renderHeatmap() {
     end.setHours(0, 0, 0, 0);
     const start = new Date(end);
     start.setDate(start.getDate() - 364);
-    start.setDate(start.getDate() - start.getDay()); // Align to previous Sunday
+    start.setDate(start.getDate() - start.getDay()); // Align to the previous Sunday
 
     const grid = document.createElement("div");
     grid.className = "heatmap-grid";
@@ -955,22 +975,111 @@ function renderHeatmap() {
 
         const tile = document.createElement("div");
         tile.className = `heatmap-tile lvl-${lvl}`;
-        tile.title = `${key}: ${count} activity check(s)`;
+        tile.title = `${key}: ${count} ${count === 1 ? "check" : "checks"}`;
         grid.appendChild(tile);
         current.setDate(current.getDate() + 1);
     }
     container.appendChild(grid);
 }
 
+function computeInsights() {
+    const month = todayKey().slice(0, 7);
+    const monthTasks = state.tasks.filter(t => t.month === month);
+
+    const checks = monthTasks.reduce((s, t) => s + countTaskChecksInMonth(t.id, month), 0);
+    const target = monthTasks.reduce((s, t) => s + Number(t.target || 0), 0);
+    const rate = target > 0 ? Math.min(100, Math.round((checks / target) * 100)) : null;
+
+    // Best weekday: average ticks on days that have a log entry.
+    const wdTotal = [0, 0, 0, 0, 0, 0, 0];
+    const wdDays = [0, 0, 0, 0, 0, 0, 0];
+    Object.keys(state.logs || {}).forEach((key) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+        const wd = dateFromKey(key).getDay();
+        wdTotal[wd] += countCompletedTasksForDate(key);
+        wdDays[wd] += 1;
+    });
+    let bestWd = -1, bestWdAvg = 0;
+    for (let i = 0; i < 7; i += 1) {
+        const avg = wdDays[i] ? wdTotal[i] / wdDays[i] : 0;
+        if (avg > bestWdAvg) { bestWdAvg = avg; bestWd = i; }
+    }
+
+    let topTask = null, topStreak = 0;
+    state.tasks.forEach((t) => {
+        const s = getTaskStreak(t.id);
+        if (s > topStreak) { topStreak = s; topTask = t; }
+    });
+
+    let last30 = 0;
+    const cursor = new Date();
+    cursor.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 30; i += 1) {
+        last30 += countCompletedTasksForDate(todayKey(cursor));
+        cursor.setDate(cursor.getDate() - 1);
+    }
+
+    return {
+        rate, checks, target,
+        bestWd, bestWdAvg,
+        topTask, topStreak,
+        avg30: Math.round((last30 / 30) * 10) / 10
+    };
+}
+
+function renderInsights() {
+    const el = document.getElementById("insightsGrid");
+    if (!el) return;
+    const ins = computeInsights();
+
+    const bestDayName = ins.bestWd >= 0 ? DAY_NAMES[ins.bestWd] : "â€”";
+    const bestDaySub = ins.bestWdAvg > 0
+        ? `${ins.bestWdAvg.toFixed(1)} ticks a day on average`
+        : "no history yet";
+
+    el.innerHTML = `
+        <div class="insight-card">
+            <div class="insight-label">Month completion</div>
+            <div class="insight-value">${ins.rate === null ? "â€”" : ins.rate + "%"}</div>
+            <div class="insight-sub">${ins.checks} of ${ins.target} check-ins</div>
+        </div>
+        <div class="insight-card">
+            <div class="insight-label">Best weekday</div>
+            <div class="insight-value">${bestDayName}</div>
+            <div class="insight-sub">${bestDaySub}</div>
+        </div>
+        <div class="insight-card">
+            <div class="insight-label">Top streak</div>
+            <div class="insight-value">${ins.topStreak} ${ins.topStreak === 1 ? "day" : "days"}</div>
+            <div class="insight-sub">${ins.topTask ? escapeHtml(ins.topTask.name) : "no streak yet"}</div>
+        </div>
+        <div class="insight-card">
+            <div class="insight-label">30-day average</div>
+            <div class="insight-value">${ins.avg30}</div>
+            <div class="insight-sub">ticks per day</div>
+        </div>
+    `;
+}
+
 function renderStats() {
     const canvasLine = document.getElementById("lineChart");
     const canvasPie = document.getElementById("pieChart");
     if (!canvasLine || !canvasPie || typeof Chart === "undefined") return;
-    destroyCharts();
-    renderHeatmap(); 
 
+    destroyCharts();
+    applyChartTheme();
+    renderHeatmap();
+    renderInsights();
+
+    const accent = cssVar("--accent", "#2dd4bf");
+    const success = cssVar("--success", "#34d399");
+    const danger = cssVar("--danger", "#fb7185");
+    const gridColor = cssVar("--border", "#22302d");
+    const text2 = cssVar("--text-2", "#9db0ac");
+
+    /* 7-day trend */
     const offset = Number(state.graphOffset || 0);
-    const dates = [], labels = [], values = [];
+    const labels = [], values = [];
     const base = new Date();
     base.setHours(0, 0, 0, 0);
     base.setDate(base.getDate() + offset);
@@ -979,7 +1088,6 @@ function renderStats() {
         const d = new Date(base);
         d.setDate(base.getDate() - i);
         const key = todayKey(d);
-        dates.push(key);
         labels.push(d.toLocaleDateString("en-US", { weekday: "short" }));
         values.push(countCompletedTasksForDate(key));
     }
@@ -988,71 +1096,148 @@ function renderStats() {
     if (rangeLabel) {
         const startDate = new Date(base);
         startDate.setDate(base.getDate() - 6);
-        rangeLabel.textContent = `${startDate.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} — ${base.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
+        rangeLabel.textContent = `${startDate.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} â€” ${base.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
     }
 
     lineChart = new Chart(canvasLine.getContext("2d"), {
         type: "line",
-        data: { labels, datasets: [{ label: "Completed", data: values, borderWidth: 3, tension: 0.35, fill: true }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-    });
-
-    const dateKey = document.getElementById("calInput")?.value || todayKey();
-    const month = monthKeyFromDateKey(dateKey);
-    const monthTasks = state.tasks.filter(task => task.month === month);
-    
-    let totalFocusMins = 0;
-    Object.keys(state.logs || {}).forEach(k => {
-        if (k.startsWith(month)) {
-            Object.values(state.logs[k]).forEach(log => {
-                if (typeof log === 'object' && log.durationMinutes) totalFocusMins += Number(log.durationMinutes);
-            });
+        data: {
+            labels,
+            datasets: [{
+                label: "Completed",
+                data: values,
+                borderColor: accent,
+                backgroundColor: hexToRgba(accent, 0.16),
+                borderWidth: 2.5,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: accent,
+                pointBorderColor: accent
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } },
+                x: { grid: { display: false } }
+            }
         }
     });
-    const hrs = document.getElementById("totalFocusHours");
-    if (hrs) hrs.textContent = `${(totalFocusMins / 60).toFixed(1)} hrs`;
 
+    /* Completion on the selected day */
+    const dateKey = selectedDate();
+    const month = monthKeyFromDateKey(dateKey);
+    const monthTasks = state.tasks.filter(task => task.month === month);
     const doneCount = monthTasks.filter(task => isEntryCompleted(state.logs?.[dateKey]?.[task.id])).length;
     const pendingCount = Math.max(0, monthTasks.length - doneCount);
 
     pieChart = new Chart(canvasPie.getContext("2d"), {
         type: "doughnut",
-        data: { labels: ["Done", "Pending"], datasets: [{ data: [doneCount, pendingCount] }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom" } } }
+        data: {
+            labels: ["Done", "Pending"],
+            datasets: [{
+                data: [doneCount, pendingCount],
+                backgroundColor: [success, hexToRgba(text2, 0.22)],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } }
+        }
     });
 
+    /* Deep work totals */
+    let totalFocusMins = 0, sessions = 0;
+    Object.keys(state.logs || {}).forEach(k => {
+        if (!k.startsWith(month)) return;
+        Object.values(state.logs[k]).forEach(log => {
+            if (typeof log === "object" && log.durationMinutes) {
+                totalFocusMins += Number(log.durationMinutes);
+                sessions += 1;
+            }
+        });
+    });
+    const hrs = document.getElementById("totalFocusHours");
+    if (hrs) hrs.textContent = `${(totalFocusMins / 60).toFixed(1)} hrs`;
+    const sessionsEl = document.getElementById("totalFocusSessions");
+    if (sessionsEl) sessionsEl.textContent = `${sessions} ${sessions === 1 ? "session" : "sessions"} logged`;
+
+    /* Category split this month */
+    const catCanvas = document.getElementById("categoryChart");
+    if (catCanvas) {
+        const cats = ["General", "Work", "Learning", "Health", "Personal"];
+        const counts = cats.map(c => monthTasks
+            .filter(t => (t.category || "General") === c)
+            .reduce((s, t) => s + countTaskChecksInMonth(t.id, month), 0));
+        const catColors = ["#9a958c", "#6d9ee8", "#b08be0", "#6cc070", "#e8b45a"];
+
+        categoryChart = new Chart(catCanvas.getContext("2d"), {
+            type: "bar",
+            data: {
+                labels: cats,
+                datasets: [{ label: "Checks", data: counts, backgroundColor: catColors, borderRadius: 6, maxBarThickness: 26 }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    /* Monthly summary */
     const monthList = document.getElementById("monthList");
     if (monthList) {
         const months = [...new Set(state.tasks.map(t => t.month))].sort().reverse();
-        monthList.innerHTML = `<div class="card"><div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Monthly Summary</div></div>`;
+        monthList.innerHTML = "";
+        if (months.length === 0) {
+            monthList.innerHTML = `<div class="card empty-state"><div class="empty-icon" aria-hidden="true">ðŸ“…</div><h3>No months yet</h3><p>Add an activity and its month will appear here.</p></div>`;
+        }
         months.forEach((m) => {
             const tasks = state.tasks.filter(t => t.month === m);
             const completed = tasks.reduce((sum, task) => sum + countTaskChecksInMonth(task.id, m), 0);
             const target = tasks.reduce((sum, task) => sum + Number(task.target || 0), 0);
             const button = document.createElement("button");
+            button.type = "button";
             button.className = "month-summary-card";
-            button.innerHTML = `<div class="month-summary-top"><div><div class="month-summary-name">${escapeHtml(m)}</div><div class="month-summary-sub">${tasks.length} activities</div></div><div class="month-summary-score">${completed}/${target}</div></div>`;
+            button.innerHTML = `<div class="month-summary-top"><div><div class="month-summary-name">${escapeHtml(m)}</div><div class="month-summary-sub">${tasks.length} ${tasks.length === 1 ? "activity" : "activities"}</div></div><div class="month-summary-score">${completed}/${target}</div></div>`;
             button.addEventListener("click", () => showMonthDetails(m));
             monthList.appendChild(button);
         });
     }
 }
 
-/* ---------- Modals: Month Summary ---------- */
+/* ---------- Month Summary Modal ---------- */
 window.showMonthDetails = function (monthKey) {
     const modal = document.getElementById("monthDetailModal");
     const content = document.getElementById("monthModalContent");
     const tasks = state.tasks.filter(task => task.month === monthKey);
     document.getElementById("monthModalTitle").textContent = monthKey;
-    content.innerHTML = tasks.length === 0 ? `<div class="month-activity-card" style="text-align:center;">No activities.</div>` : "";
-    
+    content.innerHTML = tasks.length === 0
+        ? `<div class="month-activity-card" style="text-align:center;">No activities.</div>`
+        : "";
+
     tasks.forEach((task) => {
         const completed = countTaskChecksInMonth(task.id, monthKey);
         const target = task.target > 0 ? Math.floor(task.target) : 0;
         const progress = target > 0 ? Math.min(100, Math.round((completed / target) * 100)) : 0;
         const card = document.createElement("div");
         card.className = "month-activity-card";
-        card.innerHTML = `<div class="month-activity-name">${escapeHtml(task.name)}</div><div class="month-activity-meta">${completed}/${target} days this month</div><div style="height:6px; background:var(--bg); border-radius:999px; margin-top:10px;"><div style="height:100%; width:${progress}%; background:var(--success); border-radius:999px;"></div></div>`;
+        card.innerHTML = `
+            <div class="month-activity-name">${escapeHtml(task.name)}</div>
+            <div class="month-activity-meta">${completed}/${target} days this month</div>
+            <div class="month-activity-bar"><i style="width:${progress}%"></i></div>`;
         content.appendChild(card);
     });
     modal.classList.add("show");
@@ -1061,25 +1246,26 @@ window.showMonthDetails = function (monthKey) {
 window.hideMonthModal = function () { document.getElementById("monthDetailModal")?.classList.remove("show"); };
 window.closeMonthModal = function (event) { if (event.target.id === "monthDetailModal") hideMonthModal(); };
 
-/* ---------- Focus Timer Logic ---------- */
+/* ---------- Focus Timer ---------- */
 let timerInterval = null, timerSeconds = 25 * 60, isTimerRunning = false, currentPresetMinutes = 25;
 
-window.setTimerPreset = function(mins) {
+window.setTimerPreset = function (mins, btn) {
     if (isTimerRunning) pauseTimer();
-    currentPresetMinutes = mins;
-    timerSeconds = mins * 60;
+    currentPresetMinutes = Number(mins) || 0;
+    timerSeconds = currentPresetMinutes * 60;
     updateTimerDisplay();
+    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
 };
 
 function updateTimerDisplay() {
     const display = document.getElementById("timerDisplay");
     if (!display) return;
-    const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
-    const s = (timerSeconds % 60).toString().padStart(2, '0');
+    const m = Math.floor(timerSeconds / 60).toString().padStart(2, "0");
+    const s = (timerSeconds % 60).toString().padStart(2, "0");
     display.textContent = `${m}:${s}`;
 }
 
-window.toggleTimer = function() { isTimerRunning ? pauseTimer() : startTimer(); };
+window.toggleTimer = function () { isTimerRunning ? pauseTimer() : startTimer(); };
 
 function startTimer() {
     if (isTimerRunning) return;
@@ -1092,8 +1278,11 @@ function startTimer() {
             timerSeconds--;
             if (timerSeconds <= 0) {
                 pauseTimer();
-                alert("⏰ Focus Session Complete! Excellent work.");
+                timerSeconds = 0;
+                updateTimerDisplay();
+                showExportToast("Focus session complete â€” log it below");
                 window.openSessionModalFromTimer();
+                return;
             }
         } else {
             timerSeconds++; // Stopwatch
@@ -1105,11 +1294,12 @@ function startTimer() {
 function pauseTimer() {
     isTimerRunning = false;
     clearInterval(timerInterval);
-    document.getElementById("timerToggleBtn").textContent = "Start Focus";
-    document.getElementById("timerDisplay").classList.remove("running");
+    const btn = document.getElementById("timerToggleBtn");
+    if (btn) btn.textContent = "Start focus";
+    document.getElementById("timerDisplay")?.classList.remove("running");
 }
 
-window.resetTimer = function() {
+window.resetTimer = function () {
     pauseTimer();
     timerSeconds = currentPresetMinutes * 60;
     updateTimerDisplay();
@@ -1118,27 +1308,30 @@ window.resetTimer = function() {
 function populateTimerSelect() {
     const select = document.getElementById("timerTaskSelect");
     if (!select) return;
-    const month = monthKeyFromDateKey(document.getElementById("calInput")?.value || todayKey());
+    const month = monthKeyFromDateKey(selectedDate());
     const currentVal = select.value;
-    select.innerHTML = `<option value="">-- Select Activity to Focus On --</option>`;
+    select.innerHTML = `<option value="">Select an activityâ€¦</option>`;
     state.tasks.filter(t => t.month === month).forEach(task => {
         const opt = document.createElement("option");
         opt.value = task.id;
-        opt.textContent = `[${task.category || 'General'}] ${task.name}`;
+        opt.textContent = `${task.name} Â· ${task.category || "General"}`;
         select.appendChild(opt);
     });
     select.value = currentVal;
 }
 
-window.openSessionModalFromTimer = function() {
+window.openSessionModalFromTimer = function () {
     const taskId = document.getElementById("timerTaskSelect")?.value;
-    if (!taskId) return alert("Please select an activity from the dropdown first.");
+    if (!taskId) {
+        showExportToast("Pick an activity from the dropdown first", true);
+        return;
+    }
     const minutesSpent = Math.max(1, Math.round((currentPresetMinutes > 0 ? (currentPresetMinutes * 60 - timerSeconds) : timerSeconds) / 60));
     window.openSessionModal(Number(taskId), minutesSpent);
 };
 
-window.openSessionModal = function(taskId, defaultMins = 0) {
-    const date = document.getElementById("calInput")?.value || todayKey();
+window.openSessionModal = function (taskId, defaultMins = 0) {
+    const date = selectedDate();
     const log = getTaskLogData(date, taskId);
     document.getElementById("sessionTaskId").value = taskId;
     document.getElementById("sessionDuration").value = defaultMins || log.durationMinutes || "";
@@ -1146,11 +1339,11 @@ window.openSessionModal = function(taskId, defaultMins = 0) {
     document.getElementById("sessionModal").classList.add("show");
 };
 
-window.saveSessionModal = function() {
+window.saveSessionModal = function () {
     const taskId = Number(document.getElementById("sessionTaskId").value);
     const mins = Number(document.getElementById("sessionDuration").value || 0);
     const notes = String(document.getElementById("sessionNotes").value || "").trim();
-    const date = document.getElementById("calInput")?.value || todayKey();
+    const date = selectedDate();
 
     setTaskLogData(date, taskId, { completed: true, durationMinutes: mins, notes: notes });
     window.closeModals();
@@ -1191,25 +1384,26 @@ window.closeExportModal = () => document.getElementById("exportImportModal")?.cl
 window.exportJSON = function () {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), version: 2, data: state }, null, 2)], { type: "application/json" });
     triggerDownload(blob, `track-backup-${todayKey()}.json`);
-    showExportToast("JSON exported ✓");
+    showExportToast("JSON exported âœ“");
 };
 
 window.exportTXT = function () {
-    const lines = ["╔══════════════════════════════════════╗", "║     TRACK — EXPORT                  ║", "╚══════════════════════════════════════╝", `Exported on : ${new Date().toLocaleString("en-IN")}`, `Total tasks : ${state.tasks.length}\n`];
+    const lines = ["TRACK â€” EXPORT", `Exported on : ${new Date().toLocaleString("en-IN")}`, `Total tasks : ${state.tasks.length}`, ""];
     const months = [...new Set(state.tasks.map(t => t.month))].sort().reverse();
     months.forEach(month => {
-        lines.push(`━━━━  ${month}  ━━━━`);
+        lines.push(`â”â”â”â”  ${month}  â”â”â”â”`);
         state.tasks.filter(t => t.month === month).forEach(task => {
             const done = countTaskChecksInMonth(task.id, month);
             const pct = task.target > 0 ? Math.round((done / task.target) * 100) : 0;
-            const bar = "█".repeat(Math.round((pct/100)*20)) + "░".repeat(20 - Math.round((pct/100)*20));
-            lines.push(`  • ${task.name}\n    Progress : [${bar}] ${pct}%  (${done}/${task.target} days)`);
+            const filled = Math.round((pct / 100) * 20);
+            const bar = "â–ˆ".repeat(filled) + "â–‘".repeat(20 - filled);
+            lines.push(`  â€¢ ${task.name}\n    Progress : [${bar}] ${pct}%  (${done}/${task.target} days)`);
         });
         lines.push("");
     });
     const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
     triggerDownload(blob, `track-export-${todayKey()}.txt`);
-    showExportToast("TXT exported ✓");
+    showExportToast("TXT exported âœ“");
 };
 
 window.exportCSV = function () {
@@ -1221,70 +1415,47 @@ window.exportCSV = function () {
     });
     const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
     triggerDownload(blob, `track-tasks-${todayKey()}.csv`);
-    showExportToast("CSV exported ✓");
+    showExportToast("CSV exported âœ“");
 };
 
 window.exportPDF = function () {
     if (typeof window.jspdf === "undefined" || typeof window.jspdf.jsPDF === "undefined") {
-        showExportToast("Loading PDF engine…");
+        showExportToast("Loading PDF engineâ€¦");
         const s = document.createElement("script");
         s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
         s.onload = () => buildAndDownloadPDF();
-        s.onerror = () => showExportToast("PDF load failed — try again");
+        s.onerror = () => showExportToast("PDF load failed â€” try again", true);
         document.head.appendChild(s);
         return;
     }
     buildAndDownloadPDF();
 };
-/* ---------- Date Navigation Helper ---------- */
-window.shiftDate = function (days) {
-    const calEl = document.getElementById("calInput");
-    if (!calEl) return;
-
-    // Get current input date or default to today
-    const val = calEl.value || todayKey();
-    const [year, month, day] = val.split("-").map(Number);
-
-    // Shift date by added days in local time
-    const date = new Date(year, month - 1, day);
-    date.setDate(date.getDate() + days);
-
-    // Update calendar input value
-    calEl.value = todayKey(date);
-    const bar = document.getElementById("calInputBar");
-    if (bar) bar.value = calEl.value;
-
-    // Refresh UI with the updated date
-    renderTasks();
-    if (isStatsVisible()) renderStats();
-};
 
 function buildAndDownloadPDF() {
-    if (typeof window.jspdf === "undefined") return showExportToast("PDF engine not ready — try again");
-    
-    // MISSING INITIALIZATION FIXED:
+    if (typeof window.jspdf === "undefined") return showExportToast("PDF engine not ready â€” try again", true);
+
     const doc = new window.jspdf.jsPDF();
     const W = doc.internal.pageSize.getWidth();
-    const MARGIN = 18, COL = W - MARGIN * 2, accent = [59, 130, 246], success = [16, 185, 129], dimGrey = [120, 130, 150], dark = [20, 24, 32];
+    const MARGIN = 18, COL = W - MARGIN * 2, accent = [13, 148, 136], success = [5, 150, 105], dimGrey = [120, 130, 150], dark = [20, 24, 32];
     let y = 20;
 
     doc.setFillColor(...accent); doc.rect(0, 0, W, 28, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(255, 255, 255); doc.text("Track", MARGIN, 13);
     doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.text("Exported: " + new Date().toLocaleString("en-IN"), W - MARGIN, 22, { align: "right" });
-    
+
     y = 36;
     const months = [...new Set(state.tasks.map(t => t.month))].sort().reverse();
     months.forEach(month => {
         if (y > 260) { doc.addPage(); y = 20; }
         doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...accent); doc.text(month, MARGIN, y);
         doc.setDrawColor(...accent); doc.setLineWidth(0.4); doc.line(MARGIN + 22, y - 1, MARGIN + COL, y - 1); y += 6;
-        
+
         state.tasks.filter(t => t.month === month).forEach(task => {
             if (y > 270) { doc.addPage(); y = 20; }
             const done = countTaskChecksInMonth(task.id, month);
             const pct = task.target > 0 ? Math.min(100, Math.round((done / task.target) * 100)) : 0;
-            doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...dark); doc.text(`[${task.category || 'Gen'}] ${task.name}`, MARGIN, y);
-            doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...dimGrey); doc.text(`${done}/${task.target} days  •  ${pct}%`, W - MARGIN, y, { align: "right" });
+            doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...dark); doc.text(`[${task.category || "Gen"}] ${task.name}`, MARGIN, y);
+            doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...dimGrey); doc.text(`${done}/${task.target} days  â€¢  ${pct}%`, W - MARGIN, y, { align: "right" });
             y += 4;
             doc.setFillColor(220, 226, 236); doc.roundedRect(MARGIN, y, COL, 3.5, 1.5, 1.5, "F");
             if (pct > 0) { doc.setFillColor(...success); doc.roundedRect(MARGIN, y, COL * (pct / 100), 3.5, 1.5, 1.5, "F"); }
@@ -1294,7 +1465,7 @@ function buildAndDownloadPDF() {
     });
 
     doc.save(`track-report-${todayKey()}.pdf`);
-    showExportToast("PDF exported ✓");
+    showExportToast("PDF exported âœ“");
 }
 
 window.importJSON = function () {
@@ -1306,29 +1477,31 @@ window.importJSON = function () {
         try {
             const parsed = JSON.parse(await file.text());
             const incoming = parsed.data || parsed;
-            if (!incoming.tasks || !Array.isArray(incoming.tasks)) return showExportToast("Invalid file ✗", true);
+            if (!incoming.tasks || !Array.isArray(incoming.tasks)) return showExportToast("Invalid file âœ—", true);
             const normalized = normalizeState(incoming);
             if (!window.confirm("Import tasks and logs? This will MERGE with current data.")) return;
-            
+
             const existingIds = new Set(state.tasks.map(t => String(t.id)));
             const newTasks = normalized.tasks.filter(t => !existingIds.has(String(t.id)));
             state.tasks = [...state.tasks, ...newTasks];
-            
+
             Object.keys(normalized.logs || {}).forEach(date => {
                 if (!state.logs[date]) state.logs[date] = {};
                 Object.assign(state.logs[date], normalized.logs[date]);
             });
             state.meta.updatedAt = Date.now();
             saveLocal(); scheduleSync("import-json"); renderTasks(); if (isStatsVisible()) renderStats();
-            showExportToast(`Imported ${newTasks.length} new tasks ✓`);
-        } catch (err) { showExportToast("Parse error ✗", true); }
+            showExportToast(`Imported ${newTasks.length} new tasks âœ“`);
+        } catch (err) {
+            console.error("Import error:", err);
+            showExportToast("Parse error âœ—", true);
+        }
     };
     document.body.appendChild(fileInput); fileInput.click();
     setTimeout(() => fileInput.remove(), 5000);
 };
 
-
-/* ---------- Boot loader (interface stays hidden until data is ready) ---------- */
+/* ---------- Boot loader ---------- */
 function withTimeout(promise, ms) {
     return Promise.race([
         promise,
@@ -1361,28 +1534,30 @@ function showBootError(message) {
     }
 }
 
-/* ---------- Date inputs (two inputs, one value) ---------- */
-function syncBarFromMain() {
-    const main = document.getElementById("calInput");
-    const bar = document.getElementById("calInputBar");
-    if (main && bar) bar.value = main.value;
-}
-
+/* ---------- Date navigation ---------- */
 window.syncDateInputs = function (source) {
     const main = document.getElementById("calInput");
-    const bar = document.getElementById("calInputBar");
-    if (main && bar) { main.value = source.value; bar.value = source.value; }
+    if (main && source && source !== main) main.value = source.value;
+    window.refreshUI();
+};
+
+window.shiftDate = function (days) {
+    const calEl = document.getElementById("calInput");
+    if (!calEl) return;
+    const date = dateFromKey(calEl.value || todayKey());
+    date.setDate(date.getDate() + days);
+    calEl.value = todayKey(date);
     window.refreshUI();
 };
 
 /* ---------- Track assistant (Groq, through the Cloudflare Worker) ---------- */
-const CHAT_ENDPOINT = "https://track.mohakchoubey.workers.dev/"; // paste your Worker URL here
+const CHAT_ENDPOINT = "https://track.mohakchoubey.workers.dev/";
 const CHAT_CATEGORIES = ["General", "Work", "Learning", "Health", "Personal"];
 let chatHistory = [];         // in memory only: cleared on reload, never saved
 let chatBusy = false;
 const chatToolResults = {};   // tool_call_id -> what happened (set after confirm / cancel)
 let chatRefMap = {};          // task_ref number shown to the assistant -> activity id
-let pendingConfirms = [];    // confirmation cards waiting for the user
+let pendingConfirms = [];     // confirmation cards waiting for the user
 
 window.toggleChat = function () {
     const panel = document.getElementById("chatPanel");
@@ -1424,26 +1599,12 @@ function chatVisibleTasks(date) {
 // How many of the last `days` days (ending at endDateKey) were ticked for this activity.
 function countTaskChecksInRange(taskId, endDateKey, days) {
     let total = 0;
-    const [y, m, d] = String(endDateKey).split("-").map(Number);
-    const cursor = new Date(y, (m || 1) - 1, d || 1);
+    const cursor = dateFromKey(endDateKey);
     for (let i = 0; i < days; i += 1) {
         if (getTaskLogData(todayKey(cursor), taskId).completed) total += 1;
         cursor.setDate(cursor.getDate() - 1);
     }
     return total;
-}
-
-function focusMinutesForDate(dateKey) {
-    return Object.values(state.logs?.[dateKey] || {}).reduce((sum, entry) => {
-        const mins = entry && typeof entry === "object" ? Number(entry.durationMinutes || 0) : 0;
-        return sum + (Number.isFinite(mins) ? mins : 0);
-    }, 0);
-}
-
-function focusMinutesForMonth(month) {
-    return Object.keys(state.logs || {})
-        .filter((dateKey) => dateKey.startsWith(month))
-        .reduce((sum, dateKey) => sum + focusMinutesForDate(dateKey), 0);
 }
 
 function buildChatContext() {
@@ -1461,7 +1622,7 @@ function buildChatContext() {
         const last7 = countTaskChecksInRange(t.id, date, 7);
         return `${i + 1}. ${t.name} (category: ${t.category}, target: ${t.target} days, ` +
             `${log.completed ? "done" : "NOT DONE"} on ${date}, ` +
-            `streak ${streak} day${streak === 1 ? "" : "s"} 🔥, ` +
+            `streak ${streak} day${streak === 1 ? "" : "s"} ðŸ”¥, ` +
             `${monthChecks}/${t.target} days this month, ${last7}/7 in the last 7 days` +
             (log.durationMinutes ? `, ${log.durationMinutes} min logged on ${date}` : "") + ")";
     });
@@ -1481,7 +1642,7 @@ function buildChatContext() {
         `Day summary for ${date}: ${doneCount}/${tasks.length} done (${donePercent}%). Longest current streak: ${bestStreak} days.`,
         `Last 7 days: ${last7All} checks out of ${tasks.length * 7} possible. This month: ${monthChecksAll} checks against a combined target of ${totalTarget} days.`,
         `Deep work logged: ${focusMinutesForDate(date)} minutes on ${date}, ${focusMinutesForMonth(month)} minutes this month.`,
-        "Streaks are shown on each activity card as a number with one flame, e.g. 6 🔥, meaning 6 days in a row. A streak counts back from today; if today is not ticked yet it counts up to yesterday.",
+        "Streaks are shown on each activity card as a number with one flame, e.g. 6 ðŸ”¥, meaning 6 days in a row. A streak counts back from today; if today is not ticked yet it counts up to yesterday.",
         "If the user asks to mark, change or delete several or all activities, make one tool call for each matching activity. The app shows them as one confirmation."
     ].join("\n");
 }
@@ -1527,7 +1688,7 @@ window.sendChat = async function (event) {
 };
 
 async function askAssistant() {
-    const thinking = addChatBubble("bot", "Thinking…");
+    const thinking = addChatBubble("bot", "Thinkingâ€¦");
     try {
         const res = await fetch(CHAT_ENDPOINT, {
             method: "POST",
@@ -1556,7 +1717,7 @@ function describeProposal(name, args) {
         const taskName = String(args.name || "").trim().slice(0, 60);
         if (!taskName) return null;
         const targetNum = Math.floor(Number(args.target));
-        const target = Number.isFinite(targetNum) && targetNum >= 1 ? Math.min(targetNum, 365) : 30;
+        const target = Number.isFinite(targetNum) && targetNum >= 1 ? Math.min(targetNum, 31) : 30;
         const category = CHAT_CATEGORIES.includes(args.category) ? args.category : "General";
         const date = validDateOr(args.date, viewingDate());
         return {
@@ -1648,7 +1809,7 @@ function groupQuestion(g) {
         undone: `Mark ${n} activities as not done for ${g.date}?`,
         delete: `Delete ${n} activities and all their history? This cannot be undone.`
     };
-    return heads[g.kind] + "\n" + g.items.map((p) => "• " + p.label).join("\n");
+    return heads[g.kind] + "\n" + g.items.map((p) => "â€¢ " + p.label).join("\n");
 }
 
 function renderGroup(g) {
@@ -1688,7 +1849,7 @@ function renderGroup(g) {
             });
             const summary = g.items.length === 1 ? results[0] : `Updated ${g.items.length} activities.`;
             g.callIds.forEach((id) => { chatToolResults[id] = "User confirmed. Result: " + summary; });
-            status.textContent = "✓ " + summary;
+            status.textContent = "âœ“ " + summary;
         } else {
             g.callIds.forEach((id) => { chatToolResults[id] = "User cancelled. Do not make this change."; });
             status.textContent = "Cancelled";
@@ -1709,7 +1870,7 @@ window.openDeleteAllModal = function () {
 
 window.confirmDeleteAll = async function () {
     const typed = String(document.getElementById("deleteAllInput")?.value || "").trim();
-    if (typed !== "DELETE") return alert("Type DELETE (in capital letters) to confirm.");
+    if (typed !== "DELETE") { showExportToast("Type DELETE in capital letters to confirm", true); return; }
 
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     const user = auth.currentUser;
@@ -1718,16 +1879,18 @@ window.confirmDeleteAll = async function () {
             await db.collection("users").doc(user.uid).delete();
         } catch (err) {
             console.error("Delete failed:", err);
-            return alert("Could not delete your cloud data. Check your connection and try again.");
+            return showExportToast("Could not delete your cloud data. Check your connection.", true);
         }
     }
 
     localStorage.removeItem(STORAGE_KEY);
+    try { localStorage.setItem(LANDING_KEY, "1"); } catch { /* ignore */ }
     state = getDefaultState();
     window.closeModals();
     setThemeOnDocument();
     renderTasks();
     if (isStatsVisible()) renderStats();
+    updateLanding();
     showExportToast("All data deleted");
 };
 
@@ -1739,19 +1902,30 @@ window.openLegal = function () {
 function bindModalButtons() {
     document.getElementById("saveEditBtn")?.addEventListener("click", handleSaveEdit);
     document.getElementById("confirmDelBtn")?.addEventListener("click", handleConfirmDelete);
-    document.querySelectorAll(".modal-overlay").forEach(m => m.addEventListener("click", (e) => { if (e.target === m) window.closeModals(); }));
+    document.querySelectorAll(".modal-overlay").forEach(m => m.addEventListener("click", (e) => {
+        if (e.target === m) window.closeModals();
+    }));
+    // Escape closes any open modal (month detail and export have their own close helpers).
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const open = document.querySelector(".modal-overlay.show");
+        if (!open) return;
+        if (open.id === "monthDetailModal") hideMonthModal();
+        else if (open.id === "exportImportModal") closeExportModal();
+        else window.closeModals();
+    });
+    // Enter in the edit dialog saves.
+    ["editName", "editTarget"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handleSaveEdit();
+        });
+    });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    setThemeOnDocument();
+    applyStoredTheme();
     ensureDateInputDefault();
-    syncBarFromMain();
     startClock();
     bindModalButtons();
     renderTasks();
-}); 
-
-window.setTaskView = function(view) {
-    activeTaskView = view === "done" ? "done" : "incomplete";
-    renderTasks();
-};
+});
