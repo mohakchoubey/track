@@ -1,67 +1,32 @@
 <!DOCTYPE html>
-<html lang="en" class="booting">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>html.booting body > :not(#authLoadingScreen) { visibility: hidden; }</style>
-
-  <!-- Primary SEO -->
   <title>Track — Daily Activity, Habit &amp; Productivity Tracker</title>
-
-  <meta name="description"
-    content="Track is a simple productivity and daily activity tracking tool. Track habits, learning, workouts, coding, reading, deep work sessions, goals and your daily consistency.">
-
-  <meta name="keywords"
-    content="Track mohaktools,activity tracker, daily activity tracker, productivity tracker, habit tracker, habit tracking app, daily habit tracker, goal tracker, consistency tracker, deep work timer, focus timer, productivity tool, study tracker, workout tracker, learning tracker, coding tracker, reading tracker, analytics tracker, daily productivity">
-
+  <meta name="description" content="Track is a free daily activity tracker. Tick off habits, study, workouts and deep work, keep streaks alive, browse your calendar history and see clear insights. No ads, no account needed.">
+  <meta name="keywords" content="activity tracker, habit tracker, daily tracker, productivity tracker, streak tracker, deep work timer, consistency tracker, study tracker, workout tracker, Track mohaktools">
   <meta name="author" content="Mohak Choubey">
-
-  <!-- Search Engine -->
-  <meta name="robots"
-    content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-
-  <meta name="googlebot" content="index, follow">
-
-  <!-- Theme -->
-  <meta name="theme-color" content="#0e0e10">
-
-  <!-- Canonical -->
-  <link rel="canonical" href="https://track.mohaktools.com">
-
-  <!-- Language -->
-  <meta http-equiv="content-language" content="en">
-  <meta name="language" content="English">
-
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c2740c'/%3E%3Cpath d='M18 38l9 9 19-22' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-
-  <!-- Open Graph -->
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f3f1e9">
+  <link rel="canonical" href="https://track.mohaktools.com/">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6b4f'/%3E%3Cpath d='M18 38l9 9 19-22' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Track — Daily Activity, Habit &amp; Productivity Tracker">
-  <meta property="og:description"
-    content="Track your daily activities, habits, goals, deep work sessions and productivity with Track.">
+  <meta property="og:description" content="Tick off habits, study, workouts and deep work. Keep streaks, see your calendar history and clear insights.">
   <meta property="og:url" content="https://track.mohaktools.com/">
-  <meta property="og:image" content="https://track.mohaktools.com/icons/icon-192.png">
-  <meta property="og:image:alt" content="Track">
   <meta property="og:site_name" content="Track">
   <meta property="og:locale" content="en_IN">
-
-  <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Track — Daily Activity, Habit &amp; Productivity Tracker">
-  <meta name="twitter:description"
-    content="Track daily activities, habits, goals, focus sessions and productivity with Track.">
-  <meta name="twitter:image" content="https://track.mohaktools.com/icons/icon-192.png">
-
-  <!-- Google Site Verification -->
-  <meta name="google-site-verification" content="xrZFu5cpuycZgitIQWcRT0DmD7er9zSVNmzWktTYs10">
-
-  <!-- Fonts -->
+  <meta name="twitter:description" content="A calm daily activity tracker with streaks, history and insights.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
-
-  <!-- Structured Data -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="assets/css/styles.css?v=5">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -76,511 +41,130 @@
     "inLanguage": "en"
   }
   </script>
-
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="assets/index.css?v=5">
-
-  <!-- App -->
-  <script src="assets/index.js?v=5" defer></script>
 </head>
+<body data-page="home">
 
-<body>
-
-<!-- ============================================================
-     LANDING — shown to signed-out visitors with no local data yet
-     ============================================================ -->
-<section id="landingView" class="landing" hidden aria-label="About Track">
+<div class="landing">
   <header class="landing-top">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">✓</span>
-      <span class="brand-text">Track <em>by MohakTools</em></span>
-    </div>
-    <button type="button" class="btn btn-small btn-ghost" onclick="handleLogin()">Sign in</button>
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✓</span><span class="brand-text">Track</span></a>
+    <nav class="landing-nav" aria-label="Pages">
+      <a href="today/">Today</a>
+      <a href="history/">History</a>
+      <a href="insights/">Insights</a>
+      <a href="settings/">Settings</a>
+      <div data-auth-slot></div>
+    </nav>
   </header>
 
-  <div class="landing-hero">
+  <section class="landing-hero">
     <p class="eyebrow">Daily activity tracker · free · no ads</p>
     <h1>Small daily wins,<br><span>made visible.</span></h1>
     <p class="landing-sub">
-      Tick off habits, study, workouts and deep work in one calm place.
-      Keep a streak, hit your monthly target, and watch the year fill up.
+      Add the things you want to do, give each one a monthly target and tick them off.
+      Streaks, a calendar history and clear insights show how consistent you really are.
     </p>
     <div class="landing-cta">
-      <button type="button" class="btn btn-primary btn-lg" onclick="startTracking()">Start tracking — no sign-in needed</button>
-      <button type="button" class="btn btn-ghost btn-lg" onclick="handleLogin()">Sign in with Google</button>
+      <a class="btn btn-primary btn-lg" href="today/">Start tracking — no sign-in needed</a>
+      <a class="btn btn-ghost btn-lg" href="history/">See the history view</a>
     </div>
     <p class="landing-note">Signed out, everything stays on this device. Sign in to sync across devices.</p>
-  </div>
-
-  <ul class="landing-features">
-    <li>
-      <h3>Daily check-ins</h3>
-      <p>Add any activity with a monthly target and tick it off each day in one tap.</p>
-    </li>
-    <li>
-      <h3>Streaks that stick</h3>
-      <p>Every activity shows its current streak, so a 12-day run is hard to break.</p>
-    </li>
-    <li>
-      <h3>Deep work timer</h3>
-      <p>25 or 50 minute focus sessions with a stopwatch, logged straight to the activity.</p>
-    </li>
-    <li>
-      <h3>Insights</h3>
-      <p>A full-year heatmap, 7-day trend, best weekday, completion rate and category split.</p>
-    </li>
-    <li>
-      <h3>Goals that add up</h3>
-      <p>Monthly targets show progress per activity and as one overall goal percentage.</p>
-    </li>
-    <li>
-      <h3>Your data, yours</h3>
-      <p>Export JSON, CSV, TXT or a PDF report any time. Import merges, never deletes.</p>
-    </li>
-  </ul>
-</section>
-
-
-<!-- ============================================================
-     APP
-     ============================================================ -->
-<div id="appView" hidden>
-
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">✓</span>
-      <span class="brand-text">Track</span>
-    </div>
-
-    <div class="view-tabs" role="tablist" aria-label="Views">
-      <button class="tab active" id="tab-track" role="tab" aria-selected="true" aria-controls="trackView"
-        onclick="switchView('track')">Today</button>
-      <button class="tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="statsView"
-        onclick="switchView('stats')">Analytics</button>
-    </div>
-
-    <div class="header-actions">
-      <button type="button" class="icon-btn" onclick="toggleTheme()" title="Toggle theme"
-        aria-label="Toggle light or dark theme">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      <button type="button" class="icon-btn" onclick="openExportModal()" title="Export / Import"
-        aria-label="Export or import data">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-      </button>
-
-      <div id="auth-ui">
-        <button type="button" id="login-btn" class="btn btn-small btn-soft" onclick="handleLogin()">Sign in</button>
-        <div id="user-info" aria-live="polite">
-          <img id="user-pic" src="" alt="">
-          <span id="user-name"></span>
-          <button type="button" id="logout-btn" class="link-btn" onclick="handleLogout()">Sign out</button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-
-    <!-- ══════════════════════════════════════
-         TODAY VIEW — fits one screen; only the list scrolls
-         ══════════════════════════════════════ -->
-    <div id="trackView" role="tabpanel" aria-labelledby="tab-track">
-
-      <section class="hero-card">
-        <div class="hero-greet">
-          <p class="eyebrow" id="greetDate">…</p>
-          <h1 id="greetTitle">Today</h1>
-        </div>
-        <div class="hero-stats">
-          <div class="stat">
-            <div class="stat-ring">
-              <svg viewBox="0 0 44 44" aria-hidden="true">
-                <circle class="ring-bg" cx="22" cy="22" r="18"/>
-                <circle class="ring-fill" id="statRing" cx="22" cy="22" r="18"/>
-              </svg>
-              <span id="statRingText">0/0</span>
-            </div>
-            <div class="stat-label">Done</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value" id="statStreak">0</div>
-            <div class="stat-label">Streak</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value" id="statFocus">0 min</div>
-            <div class="stat-label">Focus</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value" id="statMonth">—</div>
-            <div class="stat-label">Month goal</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Deep work timer: one slim strip -->
-      <section class="card timer-strip" aria-label="Deep work timer">
-        <div class="timer-left">
-          <span class="timer-label">Deep work</span>
-          <span id="timerDisplay" class="timer-display" aria-live="off">25:00</span>
-        </div>
-
-        <div class="timer-presets" role="group" aria-label="Timer length">
-          <button type="button" class="preset-btn active" onclick="setTimerPreset(25, this)">25m</button>
-          <button type="button" class="preset-btn" onclick="setTimerPreset(50, this)">50m</button>
-          <button type="button" class="preset-btn" onclick="setTimerPreset(0, this)">Stopwatch</button>
-        </div>
-
-        <select id="timerTaskSelect" class="timer-select" aria-label="Select activity to focus on">
-          <option value="">Focus on which activity…</option>
-        </select>
-
-        <div class="timer-controls">
-          <button type="button" id="timerToggleBtn" class="btn btn-primary btn-small" onclick="toggleTimer()">Start focus</button>
-          <button type="button" class="btn btn-ghost btn-small" onclick="resetTimer()">Reset</button>
-          <button type="button" class="btn btn-soft btn-small" onclick="openSessionModalFromTimer()">Log session</button>
-        </div>
-      </section>
-
-      <!-- Day bar: week strip + date jump -->
-      <section class="card day-bar" aria-label="Pick a day">
-        <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" aria-label="Previous day">‹</button>
-        <div class="week-strip" id="weekStrip"></div>
-        <button type="button" class="date-nav-btn" onclick="shiftDate(1)" aria-label="Next day">›</button>
-        <input type="date" id="calInput" onchange="syncDateInputs(this)" aria-label="Jump to a date">
-      </section>
-
-      <!-- Add activity -->
-      <section class="card add-card">
-        <div class="add-row">
-          <input type="text" id="tName" placeholder="Add an activity — e.g. Read 20 pages" autocomplete="off" maxlength="60"
-            aria-label="Activity name" onkeydown="if(event.key==='Enter')addTask()">
-          <input type="number" id="tTarget" placeholder="Days / month" min="1" max="31" inputmode="numeric"
-            aria-label="Target days this month" onkeydown="if(event.key==='Enter')addTask()">
-          <select id="tCategory" aria-label="Category">
-            <option value="General">General</option>
-            <option value="Work">Work</option>
-            <option value="Learning">Learning</option>
-            <option value="Health">Health</option>
-            <option value="Personal">Personal</option>
-          </select>
-          <button type="button" class="btn btn-primary" onclick="addTask()">Add</button>
-        </div>
-        <div class="chips-row" id="chips" role="list" aria-label="Quick add">
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Math Practice')">Math Practice</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Current Affairs')">Current Affairs</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Swimming')">Swimming</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Gym Workout')">Gym Workout</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Cycling')">Cycling</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Running')">Running</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Reading')">Reading</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Meditation')">Meditation</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Coding')">Coding</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Journaling')">Journaling</button>
-          <button type="button" class="chip" role="listitem" onclick="quickAdd('Language Study')">Language Study</button>
-        </div>
-      </section>
-
-      <!-- Category filter + To do / Done switch on one row -->
-      <div class="list-toolbar">
-        <div class="cat-filter-bar" id="catFilterBar" role="group" aria-label="Filter by category">
-          <button type="button" class="cat-chip active" data-cat="All" onclick="setCategoryFilter('All')">All</button>
-          <button type="button" class="cat-chip" data-cat="General" onclick="setCategoryFilter('General')">General</button>
-          <button type="button" class="cat-chip" data-cat="Work" onclick="setCategoryFilter('Work')">Work</button>
-          <button type="button" class="cat-chip" data-cat="Learning" onclick="setCategoryFilter('Learning')">Learning</button>
-          <button type="button" class="cat-chip" data-cat="Health" onclick="setCategoryFilter('Health')">Health</button>
-          <button type="button" class="cat-chip" data-cat="Personal" onclick="setCategoryFilter('Personal')">Personal</button>
-        </div>
-
-        <!-- Filled by renderTasks() -->
-        <div id="taskViewSwitch"></div>
-      </div>
-
-      <div class="list-grid" id="taskList" role="list" aria-live="polite"></div>
-    </div><!-- /trackView -->
-
-
-    <!-- ══════════════════════════════════════
-         ANALYTICS VIEW
-         ══════════════════════════════════════ -->
-    <div id="statsView" role="tabpanel" aria-labelledby="tab-stats" hidden>
-
-      <section class="insights-grid" id="insightsGrid" aria-label="Insights"></section>
-
-      <div class="stats-grid">
-        <!-- 7-day trend -->
-        <div class="card chart-card">
-          <div class="stat-header">7-day activity <span id="rangeLabel" class="range-label"></span></div>
-          <div class="chart-box"><canvas id="lineChart"></canvas></div>
-          <div class="graph-nav">
-            <button type="button" class="cat-chip" onclick="changeGraphRange(-1)">← Earlier</button>
-            <button type="button" class="cat-chip" onclick="changeGraphRange(1)">Later →</button>
-          </div>
-        </div>
-
-        <!-- Today's completion -->
-        <div class="card chart-card">
-          <div class="stat-header">Completion on the selected day</div>
-          <div class="chart-box"><canvas id="pieChart"></canvas></div>
-        </div>
-
-        <!-- Deep work total -->
-        <div class="card metric-card">
-          <div class="stat-header">Deep work this month</div>
-          <div class="stat-val" id="totalFocusHours">0.0 hrs</div>
-          <div class="metric-sub" id="totalFocusSessions">0 sessions logged</div>
-        </div>
-
-        <!-- Category split -->
-        <div class="card chart-card">
-          <div class="stat-header">Checks by category this month</div>
-          <div class="chart-box"><canvas id="categoryChart"></canvas></div>
-        </div>
-      </div>
-
-      <!-- Heatmap -->
-      <div class="card heatmap-card">
-        <div class="stat-header">Consistency — the last 365 days</div>
-        <div id="heatmapContainer" class="heatmap-container"></div>
-        <div class="heatmap-legend" aria-label="Heatmap legend">
-          <span>Less</span>
-          <span class="sq l0"></span><span class="sq l1"></span><span class="sq l2"></span>
-          <span class="sq l3"></span><span class="sq l4"></span>
-          <span>More</span>
-        </div>
-      </div>
-
-      <!-- Monthly summary list -->
-      <div id="monthList"></div>
-
-    </div><!-- /statsView -->
-
-  </main>
-
-  <footer id="footer">
-    <span>Track v2.3 · Built by Mohak Choubey</span>
-    <a href="https://mohakchoubey.github.io/" target="_blank" rel="noopener" class="f-link">Other projects</a>
-    <a href="#" onclick="openLegal(); return false;" class="f-link">Privacy &amp; Terms</a>
-  </footer>
-
-  <!-- Mobile bottom navigation -->
-  <nav class="bottom-nav" aria-label="Views">
-    <button type="button" class="bottom-tab active" id="btab-track" onclick="switchView('track')">Today</button>
-    <button type="button" class="bottom-tab" id="btab-stats" onclick="switchView('stats')">Analytics</button>
-  </nav>
-
-  <!-- Track assistant -->
-  <button type="button" id="chatFab" class="chat-fab" onclick="toggleChat()" aria-controls="chatPanel"
-    aria-expanded="false">Ask Track</button>
-  <section id="chatPanel" class="chat-panel" role="dialog" aria-label="Track assistant" hidden>
-    <div class="chat-head">
-      <span>Track assistant</span>
-      <button type="button" class="month-close" onclick="toggleChat()" aria-label="Close assistant">×</button>
-    </div>
-    <div id="chatLog" class="chat-log" aria-live="polite"></div>
-    <p class="chat-note">Activity names and today's status are sent to the AI to answer you. Nothing changes until you confirm.</p>
-    <form id="chatForm" class="chat-form" onsubmit="sendChat(event)">
-      <input id="chatInput" type="text" placeholder="e.g. Add gym for today under Health" autocomplete="off" maxlength="500">
-      <button type="submit" class="btn btn-primary btn-small">Send</button>
-    </form>
   </section>
 
-</div><!-- /appView -->
-
-
-<!-- ============================================================
-     MODALS
-     ============================================================ -->
-
-<!-- Edit activity -->
-<div id="editModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-  <div class="modal-card">
-    <p class="modal-title" id="editModalTitle">Edit activity</p>
-    <p class="modal-sub">Update the name, monthly target and category.</p>
-    <div class="modal-form">
-      <label for="editName">Activity name</label>
-      <input type="text" id="editName" placeholder="Activity name…" maxlength="60">
-      <label for="editTarget">Target days this month</label>
-      <input type="number" id="editTarget" placeholder="Target days" min="1" max="31">
-      <label for="editCategory">Category</label>
-      <select id="editCategory" class="cat-select">
-        <option value="General">General</option>
-        <option value="Work">Work</option>
-        <option value="Learning">Learning</option>
-        <option value="Health">Health</option>
-        <option value="Personal">Personal</option>
-      </select>
+  <section aria-labelledby="features-title">
+    <div class="section-title">
+      <h2 id="features-title">Everything you need, nothing you don't</h2>
+      <p>Four pages, one calm place.</p>
     </div>
-    <div class="modal-btns">
-      <button type="button" class="m-btn m-btn-cancel" onclick="closeModals()">Cancel</button>
-      <button type="button" class="m-btn m-btn-save" id="saveEditBtn">Save changes</button>
-    </div>
-  </div>
-</div>
+    <ul class="feature-grid">
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <h3>Daily check-ins</h3>
+        <p>Add any activity with a monthly target and tick it off each day in one tap. Search and filter when the list grows.</p>
+      </li>
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-2.5C9 10 10 10 10 8c0-2 1-4 2-6z"/></svg>
+        </span>
+        <h3>Streaks that stick</h3>
+        <p>Every activity shows its current streak, so a 12-day run is hard to break.</p>
+      </li>
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        </span>
+        <h3>Calendar history</h3>
+        <p>Browse any month, see which days you completed, and open any day to see exactly what happened.</p>
+      </li>
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M7 16V9M12 16V5M17 16v-4"/></svg>
+        </span>
+        <h3>Insights</h3>
+        <p>Completion rate, best weekday, top streaks, a 7-day trend, category split and a full-year heatmap.</p>
+      </li>
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <h3>Deep work timer</h3>
+        <p>25 or 50 minute focus sessions with a stopwatch, logged straight to the activity with a note.</p>
+      </li>
+      <li>
+        <span class="f-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+        </span>
+        <h3>Your data, yours</h3>
+        <p>Export JSON, CSV, TXT or a PDF report any time. Import merges and never deletes.</p>
+      </li>
+    </ul>
+  </section>
 
-<!-- Delete confirm -->
-<div id="deleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
-  <div class="modal-card">
-    <p class="modal-title" id="deleteModalTitle">Delete activity?</p>
-    <p class="modal-sub">This permanently removes the activity and all logged history. This cannot be undone.</p>
-    <div class="modal-btns">
-      <button type="button" class="m-btn m-btn-cancel" onclick="closeModals()">Cancel</button>
-      <button type="button" class="m-btn m-btn-danger" id="confirmDelBtn">Delete</button>
+  <section aria-labelledby="how-title">
+    <div class="section-title">
+      <h2 id="how-title">How it works</h2>
+      <p>Three steps, thirty seconds.</p>
     </div>
-  </div>
-</div>
-
-<!-- Log deep work session -->
-<div id="sessionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sessionModalTitle">
-  <div class="modal-card">
-    <p class="modal-title" id="sessionModalTitle">Log deep work session</p>
-    <p class="modal-sub">Record the time spent and a short note on what you finished.</p>
-    <input type="hidden" id="sessionTaskId">
-    <div class="modal-form">
-      <label for="sessionDuration">Duration (minutes)</label>
-      <input type="number" id="sessionDuration" placeholder="e.g. 45" min="1">
-      <label for="sessionNotes">Reflection / notes</label>
-      <textarea id="sessionNotes" placeholder="What did you accomplish? e.g. Finished chapter 3, fixed the login bug…" rows="3"></textarea>
-    </div>
-    <div class="modal-btns">
-      <button type="button" class="m-btn m-btn-cancel" onclick="closeModals()">Cancel</button>
-      <button type="button" class="m-btn m-btn-save" onclick="saveSessionModal()">Save log</button>
-    </div>
-  </div>
-</div>
-
-<!-- Month detail -->
-<div id="monthDetailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="monthModalTitle"
-  onclick="closeMonthModal(event)">
-  <div class="modal-card month-detail-card" onclick="event.stopPropagation()">
-    <div class="month-detail-head">
-      <div>
-        <div class="month-detail-kicker">Month breakdown</div>
-        <h2 id="monthModalTitle">Month</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">Step 1</div>
+        <h3>Add your activities</h3>
+        <p>Type a name, pick how many days this month you want to do it, choose a category.</p>
       </div>
-      <button type="button" class="month-close" onclick="hideMonthModal()" aria-label="Close">×</button>
+      <div class="step">
+        <div class="step-num">Step 2</div>
+        <h3>Tick them off daily</h3>
+        <p>Open Today, tick what you did. Miss a day and the streak resets — that's the whole point.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 3</div>
+        <h3>Watch the year fill up</h3>
+        <p>History shows your calendar, Insights shows the heatmap and the numbers behind your consistency.</p>
+      </div>
     </div>
-    <div id="monthModalContent" class="month-detail-list"></div>
-  </div>
+  </section>
+
+  <section aria-labelledby="cta-title">
+    <div class="section-title">
+      <h2 id="cta-title">Start today</h2>
+      <p>No account needed. Your data stays on this device until you sign in.</p>
+    </div>
+    <div class="landing-cta">
+      <a class="btn btn-primary btn-lg" href="today/">Open Track</a>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <span>Track · Built by Mohak Choubey</span>
+    <span>
+      <a href="settings/">Privacy &amp; Terms</a>
+      <a href="https://mohaktools.com" target="_blank" rel="noopener">MohakTools</a>
+      <a href="https://mohakchoubey.github.io/" target="_blank" rel="noopener">Other projects</a>
+    </span>
+  </footer>
 </div>
 
-<!-- Export / Import -->
-<div id="exportImportModal" class="modal-overlay" role="dialog" aria-modal="true"
-  aria-labelledby="exportModalTitle" onclick="if(event.target===this)closeExportModal()">
-  <div class="modal-card export-modal-card">
-    <div class="export-modal-head">
-      <div>
-        <div class="month-detail-kicker">Data management</div>
-        <h2 id="exportModalTitle">Export / Import</h2>
-      </div>
-      <button type="button" class="month-close" onclick="closeExportModal()" aria-label="Close">×</button>
-    </div>
-
-    <div class="section-kicker">Export your data</div>
-    <div class="export-btn-grid">
-      <button type="button" class="export-action-btn" onclick="exportJSON()">
-        <span class="export-icon">{ }</span>
-        <div>
-          <div class="export-btn-title">JSON backup</div>
-          <div class="export-btn-sub">Full backup · restore anytime</div>
-        </div>
-      </button>
-      <button type="button" class="export-action-btn" onclick="exportPDF()">
-        <span class="export-icon">PDF</span>
-        <div>
-          <div class="export-btn-title">PDF report</div>
-          <div class="export-btn-sub">Printable summary</div>
-        </div>
-      </button>
-      <button type="button" class="export-action-btn" onclick="exportTXT()">
-        <span class="export-icon">TXT</span>
-        <div>
-          <div class="export-btn-title">Text file</div>
-          <div class="export-btn-sub">Plain text log</div>
-        </div>
-      </button>
-      <button type="button" class="export-action-btn" onclick="exportCSV()">
-        <span class="export-icon">CSV</span>
-        <div>
-          <div class="export-btn-title">CSV spreadsheet</div>
-          <div class="export-btn-sub">Open in Excel / Sheets</div>
-        </div>
-      </button>
-    </div>
-
-    <div class="divider-line"><span>Import</span></div>
-
-    <div class="section-kicker">Restore from file</div>
-    <button type="button" class="export-import-btn" onclick="importJSON()">
-      <span class="export-icon">⇧</span>
-      <div>
-        <div class="export-btn-title">Import JSON backup</div>
-        <div class="export-btn-sub">Merges tasks &amp; logs — existing data is never deleted</div>
-      </div>
-    </button>
-
-    <div class="divider-line"><span>Danger zone</span></div>
-    <button type="button" class="export-import-btn danger-outline" onclick="openDeleteAllModal()">
-      <span class="export-icon">×</span>
-      <div>
-        <div class="export-btn-title">Delete all data</div>
-        <div class="export-btn-sub">Removes everything from this device and from your cloud account</div>
-      </div>
-    </button>
-  </div>
-</div>
-
-<!-- Delete all data -->
-<div id="deleteAllModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteAllTitle">
-  <div class="modal-card">
-    <p class="modal-title" id="deleteAllTitle">Delete all data?</p>
-    <p class="modal-sub">This permanently deletes every activity, log and note on this device and, if you're signed in, in your cloud account. It cannot be undone. Export a backup first if you want to keep it.</p>
-    <div class="modal-form">
-      <label for="deleteAllInput">Type DELETE to confirm</label>
-      <input type="text" id="deleteAllInput" placeholder="DELETE" autocomplete="off">
-    </div>
-    <div class="modal-btns">
-      <button type="button" class="m-btn m-btn-cancel" onclick="closeModals()">Cancel</button>
-      <button type="button" class="m-btn m-btn-danger" onclick="confirmDeleteAll()">Delete everything</button>
-    </div>
-  </div>
-</div>
-
-<!-- Privacy & Terms -->
-<div id="legalModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="legalTitle"
-  onclick="if(event.target===this)closeModals()">
-  <div class="modal-card export-modal-card">
-    <div class="export-modal-head">
-      <div>
-        <div class="month-detail-kicker">Legal</div>
-        <h2 id="legalTitle">Privacy Policy &amp; Terms</h2>
-      </div>
-      <button type="button" class="month-close" onclick="closeModals()" aria-label="Close">×</button>
-    </div>
-    <div class="legal-body">
-      <h3>Privacy Policy</h3>
-      <p><strong>Last updated:</strong> November 2026.</p>
-      <p><strong>What we store.</strong> Track stores the activities you create, their categories and targets, daily done or not-done status, deep-work minutes and notes, and your theme choice.</p>
-      <p><strong>Where it is stored.</strong> If you are not signed in, your data stays only in this browser and does not leave your device. If you sign in with Google, your data is stored only in the cloud (Google Firebase Firestore), linked to your Google account. Your data is never kept in both places.</p>
-      <p><strong>AI assistant.</strong> When you use the assistant, your message, plus the names, categories and today's status of your activities, is sent through a relay we run (Cloudflare Workers) to Groq, which generates the reply. The chat is kept only in the open tab and is cleared when you reload. Nothing in your data changes unless you confirm it.</p>
-      <p><strong>Sharing.</strong> We do not sell your data or use it for advertising. Service providers: Google (sign-in and storage), Groq (AI replies), Cloudflare (assistant relay).</p>
-      <p><strong>Deleting your data.</strong> Use Export, then Danger zone, then Delete all data. For signed-in users this removes your cloud data and the device copy. Deleting your Google account is separate and is managed by Google.</p>
-      <p><strong>Your choices.</strong> You can export your data at any time.</p>
-      <p><strong>Contact.</strong> Questions: github.com/mohakdev1220.</p>
-
-      <h3>Terms of Use</h3>
-      <p>Track is provided free of charge, as is, without warranties. Keep your own backups (use Export). You are responsible for the activities you record and for what you send to the assistant. Do not use Track to store anything unlawful or to attack other users or services. The assistant can make mistakes, so check important information yourself. We may update these terms; the date above shows the latest version.</p>
-    </div>
-  </div>
-</div>
-
+<script src="assets/js/core.js?v=5" defer></script>
 </body>
 </html>

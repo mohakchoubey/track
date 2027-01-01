@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings · Track</title>
+  <meta name="description" content="Track settings — theme, account, export and import your data, delete everything.">
+  <meta name="theme-color" content="#f3f1e9">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6b4f'/%3E%3Cpath d='M18 38l9 9 19-22' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="../assets/css/styles.css?v=5">
+</head>
+<body data-page="settings">
+
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">✓</span><span class="brand-text">Track</span></a>
+    <nav class="side-nav" aria-label="Pages">
+      <a class="nav-link" href="../today/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Today
+      </a>
+      <a class="nav-link" href="../history/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        History
+      </a>
+      <a class="nav-link" href="../insights/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M7 16V9M12 16V5M17 16v-4"/></svg>
+        Insights
+      </a>
+      <a class="nav-link active" href="../settings/" aria-current="page">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+    <div class="side-foot">
+      <button type="button" class="icon-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <div class="auth-slot" data-auth-slot></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Settings</p>
+        <h1>Make it yours</h1>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <!-- Appearance -->
+      <section class="card">
+        <h2 class="card-title">Appearance</h2>
+        <div class="setting-row">
+          <div>
+            <div class="s-title">Theme</div>
+            <div class="s-sub" id="themeSub">Light</div>
+          </div>
+          <button type="button" class="btn btn-soft btn-small" id="themeBtn">Toggle theme</button>
+        </div>
+      </section>
+
+      <!-- Account -->
+      <section class="card">
+        <h2 class="card-title">Account</h2>
+        <div class="setting-row">
+          <div>
+            <div class="s-title" id="accountTitle">Not signed in</div>
+            <div class="s-sub" id="accountSub">Your data stays in this browser only.</div>
+          </div>
+          <div id="accountBtnWrap"></div>
+        </div>
+        <p class="s-sub" style="margin-top:10px;">Signed in with Google, your data is stored only in your cloud account and syncs across devices.</p>
+      </section>
+
+      <!-- Export -->
+      <section class="card">
+        <h2 class="card-title">Export your data</h2>
+        <div class="export-grid">
+          <button type="button" class="export-btn" id="expJson">
+            <span class="ex-icon">{ }</span>
+            <span><span class="ex-title">JSON backup</span><br><span class="ex-sub">Full backup · restore anytime</span></span>
+          </button>
+          <button type="button" class="export-btn" id="expPdf">
+            <span class="ex-icon">PDF</span>
+            <span><span class="ex-title">PDF report</span><br><span class="ex-sub">Printable summary</span></span>
+          </button>
+          <button type="button" class="export-btn" id="expTxt">
+            <span class="ex-icon">TXT</span>
+            <span><span class="ex-title">Text file</span><br><span class="ex-sub">Plain text log</span></span>
+          </button>
+          <button type="button" class="export-btn" id="expCsv">
+            <span class="ex-icon">CSV</span>
+            <span><span class="ex-title">CSV spreadsheet</span><br><span class="ex-sub">Open in Excel / Sheets</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Import + danger -->
+      <section class="card">
+        <h2 class="card-title">Import &amp; danger zone</h2>
+        <button type="button" class="export-btn" id="impJson" style="margin-bottom:10px;">
+          <span class="ex-icon">⇧</span>
+          <span><span class="ex-title">Import JSON backup</span><br><span class="ex-sub">Merges with your data — nothing is deleted</span></span>
+        </button>
+        <button type="button" class="export-btn danger" id="deleteAllBtn">
+          <span class="ex-icon">×</span>
+          <span><span class="ex-title">Delete all data</span><br><span class="ex-sub">Removes everything from this device and your cloud account</span></span>
+        </button>
+      </section>
+
+      <!-- About -->
+      <section class="card">
+        <h2 class="card-title">About Track</h2>
+        <p class="s-sub" style="line-height:1.6;">
+          Track is a free daily activity tracker. Add the things you want to do, give each one a monthly target,
+          and tick them off. Streaks, a calendar history, a heatmap and insights show you how consistent you are.
+          No ads, no tracking, no account needed.
+        </p>
+        <div class="setting-row" style="margin-top:12px;">
+          <div><div class="s-title">Privacy &amp; Terms</div><div class="s-sub">What Track stores and where</div></div>
+          <button type="button" class="btn btn-ghost btn-small" id="legalBtn">Open</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">Made by</div><div class="s-sub">Mohak Choubey · mohaktools.com</div></div>
+          <a class="btn btn-ghost btn-small" href="https://mohaktools.com" target="_blank" rel="noopener">Visit</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Pages">
+  <a class="tab-link" href="../today/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Today
+  </a>
+  <a class="tab-link" href="../history/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+    History
+  </a>
+  <a class="tab-link" href="../insights/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M7 16V9M12 16V5M17 16v-4"/></svg>
+    Insights
+  </a>
+  <a class="tab-link active" href="../settings/" aria-current="page">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Settings
+  </a>
+</nav>
+
+<!-- Delete all -->
+<div id="deleteAllModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteAllTitle">
+  <div class="modal-card">
+    <p class="modal-title" id="deleteAllTitle" style="color:var(--danger);">Delete all data?</p>
+    <p class="modal-sub">This permanently deletes every activity, log and note on this device and, if you're signed in, in your cloud account. It cannot be undone. Export a backup first if you want to keep it.</p>
+    <div class="modal-form">
+      <label for="deleteAllInput">Type DELETE to confirm</label>
+      <input type="text" id="deleteAllInput" placeholder="DELETE" autocomplete="off">
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-ghost btn-small" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger btn-small" id="confirmDeleteAll">Delete everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy & Terms -->
+<div id="legalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-card" style="width:min(560px,100%);">
+    <div class="modal-head">
+      <div><p class="eyebrow">Legal</p><p class="modal-title" id="legalTitle">Privacy Policy &amp; Terms</p></div>
+      <button type="button" class="modal-close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="legal-body">
+      <h3>Privacy Policy</h3>
+      <p><strong>Last updated:</strong> November 2026.</p>
+      <p><strong>What we store.</strong> Track stores the activities you create, their categories and targets, daily done or not-done status, deep-work minutes and notes, and your theme choice.</p>
+      <p><strong>Where it is stored.</strong> If you are not signed in, your data stays only in this browser and does not leave your device. If you sign in with Google, your data is stored only in the cloud (Google Firebase Firestore), linked to your Google account. Your data is never kept in both places.</p>
+      <p><strong>AI assistant.</strong> When you use the assistant, your message, plus the names, categories and today's status of your activities, is sent through a relay we run (Cloudflare Workers) to Groq, which generates the reply. The chat is kept only in the open tab and is cleared when you reload. Nothing in your data changes unless you confirm it.</p>
+      <p><strong>Sharing.</strong> We do not sell your data or use it for advertising. Service providers: Google (sign-in and storage), Groq (AI replies), Cloudflare (assistant relay).</p>
+      <p><strong>Deleting your data.</strong> Use Settings, then Delete all data. For signed-in users this removes your cloud data and the device copy. Deleting your Google account is separate and is managed by Google.</p>
+      <p><strong>Your choices.</strong> You can export your data at any time.</p>
+      <p><strong>Contact.</strong> Questions: github.com/mohakdev1220.</p>
+      <h3>Terms of Use</h3>
+      <p>Track is provided free of charge, as is, without warranties. Keep your own backups (use Export). You are responsible for the activities you record and for what you send to the assistant. Do not use Track to store anything unlawful or to attack other users or services. The assistant can make mistakes, so check important information yourself. We may update these terms; the date above shows the latest version.</p>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/core.js?v=5" defer></script>
+<script src="../assets/js/settings.js?v=5" defer></script>
+<script src="../assets/js/assistant.js?v=5" defer></script>
+</body>
+</html>

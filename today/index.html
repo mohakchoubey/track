@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today · Track</title>
+  <meta name="description" content="Tick off today's activities, keep your streaks alive and log deep work in Track.">
+  <meta name="theme-color" content="#f3f1e9">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6b4f'/%3E%3Cpath d='M18 38l9 9 19-22' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="../assets/css/styles.css?v=5">
+</head>
+<body data-page="today">
+
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">✓</span><span class="brand-text">Track</span></a>
+    <nav class="side-nav" aria-label="Pages">
+      <a class="nav-link active" href="../today/" aria-current="page">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Today
+      </a>
+      <a class="nav-link" href="../history/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        History
+      </a>
+      <a class="nav-link" href="../insights/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M7 16V9M12 16V5M17 16v-4"/></svg>
+        Insights
+      </a>
+      <a class="nav-link" href="../settings/">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+    <div class="side-foot">
+      <button type="button" class="icon-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <div class="auth-slot" data-auth-slot></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow" id="greetDate">…</p>
+        <h1 id="greetTitle">Today</h1>
+      </div>
+    </div>
+
+    <!-- summary -->
+    <section class="stat-row" aria-label="Summary">
+      <div class="stat-card">
+        <div class="ring">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="ring-bg" cx="22" cy="22" r="18"/>
+            <circle class="ring-fill" id="statRing" cx="22" cy="22" r="18"/>
+          </svg>
+          <span id="statRingText">0/0</span>
+        </div>
+        <div class="stat-body"><div class="stat-value" id="statDone">0</div><div class="stat-label">Done this day</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-body"><div class="stat-value" id="statStreak">0</div><div class="stat-label">Best streak</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-body"><div class="stat-value" id="statFocus">0 min</div><div class="stat-label">Focus this day</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-body"><div class="stat-value" id="statMonth">—</div><div class="stat-label">Month goal</div></div>
+      </div>
+    </section>
+
+    <!-- day strip -->
+    <section class="card day-strip" aria-label="Pick a day">
+      <button type="button" class="date-nav-btn" id="prevDay" aria-label="Previous day">‹</button>
+      <div class="week-strip" id="weekStrip"></div>
+      <button type="button" class="date-nav-btn" id="nextDay" aria-label="Next day">›</button>
+      <input type="date" id="dayInput" class="day-input" aria-label="Jump to a date">
+    </section>
+
+    <!-- deep work timer -->
+    <section class="card timer-strip" aria-label="Deep work timer">
+      <div class="timer-left">
+        <span class="timer-label">Deep work</span>
+        <span id="timerDisplay" class="timer-display" aria-live="off">25:00</span>
+      </div>
+      <div class="timer-presets" role="group" aria-label="Timer length">
+        <button type="button" class="preset-btn active" data-preset="25">25m</button>
+        <button type="button" class="preset-btn" data-preset="50">50m</button>
+        <button type="button" class="preset-btn" data-preset="0">Stopwatch</button>
+      </div>
+      <select id="timerTaskSelect" class="timer-select" aria-label="Select activity to focus on">
+        <option value="">Focus on which activity…</option>
+      </select>
+      <div class="timer-controls">
+        <button type="button" id="timerToggleBtn" class="btn btn-primary btn-small">Start focus</button>
+        <button type="button" class="btn btn-ghost btn-small" id="timerReset">Reset</button>
+        <button type="button" class="btn btn-soft btn-small" id="timerLog">Log session</button>
+      </div>
+    </section>
+
+    <!-- add activity -->
+    <section class="card" style="margin-top:20px;">
+      <div class="add-row">
+        <input type="text" id="tName" placeholder="Add an activity — e.g. Read 20 pages" autocomplete="off" maxlength="60" aria-label="Activity name">
+        <input type="number" id="tTarget" placeholder="Days / month" min="1" max="31" inputmode="numeric" aria-label="Target days this month">
+        <select id="tCategory" aria-label="Category">
+          <option value="General">General</option>
+          <option value="Work">Work</option>
+          <option value="Learning">Learning</option>
+          <option value="Health">Health</option>
+          <option value="Personal">Personal</option>
+        </select>
+        <button type="button" class="btn btn-primary" id="addBtn">Add</button>
+      </div>
+      <div class="chips-row" id="chips" role="group" aria-label="Quick add">
+        <button type="button" class="chip" data-quick="Math Practice">Math Practice</button>
+        <button type="button" class="chip" data-quick="Current Affairs">Current Affairs</button>
+        <button type="button" class="chip" data-quick="Swimming">Swimming</button>
+        <button type="button" class="chip" data-quick="Gym Workout">Gym Workout</button>
+        <button type="button" class="chip" data-quick="Cycling">Cycling</button>
+        <button type="button" class="chip" data-quick="Running">Running</button>
+        <button type="button" class="chip" data-quick="Reading">Reading</button>
+        <button type="button" class="chip" data-quick="Meditation">Meditation</button>
+        <button type="button" class="chip" data-quick="Coding">Coding</button>
+        <button type="button" class="chip" data-quick="Journaling">Journaling</button>
+        <button type="button" class="chip" data-quick="Language Study">Language Study</button>
+      </div>
+    </section>
+
+    <!-- toolbar -->
+    <div class="list-toolbar">
+      <div class="toolbar-top">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="search" id="searchInput" placeholder="Search activities" aria-label="Search activities" autocomplete="off">
+        </div>
+        <div id="taskViewSwitch"></div>
+      </div>
+      <div class="cat-filter-bar" id="catFilterBar" role="group" aria-label="Filter by category">
+        <button type="button" class="cat-chip active" data-cat="All">All</button>
+        <button type="button" class="cat-chip" data-cat="General">General</button>
+        <button type="button" class="cat-chip" data-cat="Work">Work</button>
+        <button type="button" class="cat-chip" data-cat="Learning">Learning</button>
+        <button type="button" class="cat-chip" data-cat="Health">Health</button>
+        <button type="button" class="cat-chip" data-cat="Personal">Personal</button>
+      </div>
+    </div>
+
+    <div class="list-grid" id="taskList" role="list" aria-live="polite"></div>
+  </main>
+</div>
+
+<!-- mobile tab bar -->
+<nav class="tabbar" aria-label="Pages">
+  <a class="tab-link active" href="../today/" aria-current="page">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Today
+  </a>
+  <a class="tab-link" href="../history/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+    History
+  </a>
+  <a class="tab-link" href="../insights/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M7 16V9M12 16V5M17 16v-4"/></svg>
+    Insights
+  </a>
+  <a class="tab-link" href="../settings/">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Settings
+  </a>
+</nav>
+
+<!-- Edit activity -->
+<div id="editModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><p class="modal-title" id="editTitle">Edit activity</p></div>
+      <button type="button" class="modal-close" data-close aria-label="Close">×</button>
+    </div>
+    <p class="modal-sub">Update the name, monthly target and category.</p>
+    <div class="modal-form">
+      <label for="editName">Activity name</label>
+      <input type="text" id="editName" maxlength="60">
+      <label for="editTarget">Target days this month</label>
+      <input type="number" id="editTarget" min="1" max="31">
+      <label for="editCategory">Category</label>
+      <select id="editCategory">
+        <option value="General">General</option>
+        <option value="Work">Work</option>
+        <option value="Learning">Learning</option>
+        <option value="Health">Health</option>
+        <option value="Personal">Personal</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-ghost btn-small" data-close>Cancel</button>
+      <button type="button" class="btn btn-primary btn-small" id="saveEditBtn">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete activity -->
+<div id="deleteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <div class="modal-card">
+    <p class="modal-title" id="deleteTitle">Delete activity?</p>
+    <p class="modal-sub" id="deleteSub">This permanently removes the activity and all logged history. This cannot be undone.</p>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-ghost btn-small" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger btn-small" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log deep work session -->
+<div id="sessionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="sessionTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <p class="modal-title" id="sessionTitle">Log deep work session</p>
+      <button type="button" class="modal-close" data-close aria-label="Close">×</button>
+    </div>
+    <p class="modal-sub" id="sessionSub">Record the time spent and a short note on what you finished.</p>
+    <div class="modal-form">
+      <label for="sessionDuration">Duration (minutes)</label>
+      <input type="number" id="sessionDuration" min="1" placeholder="e.g. 45">
+      <label for="sessionNotes">Reflection / notes</label>
+      <textarea id="sessionNotes" rows="3" placeholder="What did you accomplish?"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-ghost btn-small" data-close>Cancel</button>
+      <button type="button" class="btn btn-primary btn-small" id="saveSessionBtn">Save log</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/core.js?v=5" defer></script>
+<script src="../assets/js/today.js?v=5" defer></script>
+<script src="../assets/js/assistant.js?v=5" defer></script>
+</body>
+</html>
